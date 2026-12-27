@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Replaced by the value of --base-href when the site is built. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Velvet River: Texas Hold'em</title>
+  <meta name="description" content="Play Texas Hold'em against ten bots with minds of their own, or host a table and invite your friends with a room code. Free, no account, play chips only.">
+  <meta name="theme-color" content="#0B1418">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Velvet River">
+  <meta property="og:title" content="Velvet River: Texas Hold'em">
+  <meta property="og:description" content="A quiet private card room. Play the bots, or invite your friends with a room code.">
+  <meta property="og:image" content="icons/Icon-512.png">
+  <meta property="og:image:alt" content="The Velvet River logo, a brass spade with a river running through it">
+  <meta name="twitter:card" content="summary">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Velvet River">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #0B1418;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      background: radial-gradient(circle at 50% 42%, #15353A, #0B1418 70%);
+      color: #8FA3A5;
+      font: 16px/1.5 Roboto, system-ui, sans-serif;
+      text-align: center;
+      transition: opacity 350ms ease-out;
+    }
+    #loading.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loading img {
+      width: 132px;
+      height: 132px;
+    }
+    #loading .track {
+      width: 160px;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 2px;
+      background: #21343C;
+    }
+    #loading .track::after {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 2px;
+      background: #D9A441;
+      animation: slide 1.3s ease-in-out infinite alternate;
+    }
+    #loading p {
+      max-width: 22em;
+      margin: 0;
+      padding: 0 24px;
+    }
+    #loading.failed .track {
+      display: none;
+    }
+    @keyframes slide {
+      from { transform: translateX(0); }
+      to { transform: translateX(150%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #loading, #loading .track::after { transition: none; animation-duration: 4s; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status" aria-label="Loading Velvet River">
+    <img src="assets/assets/brand/mark.webp" alt="">
+    <div class="track"></div>
+    <p id="loading-text"><noscript>Velvet River needs JavaScript to run.</noscript></p>
+  </div>
+  <script>
+    const loading = document.getElementById('loading');
+    window.addEventListener('flutter-first-frame', () => {
+      loading.classList.add('done');
+      setTimeout(() => loading.remove(), 400);
+    }, { once: true });
+
+    function loadingFailed() {
+      loading.classList.add('failed');
+      document.getElementById('loading-text').textContent =
+          'The game could not be loaded. Check your connection and reload the page.';
+    }
+  </script>
+  <script src="flutter_bootstrap.js" onerror="loadingFailed()" async></script>
+</body>
+</html>
