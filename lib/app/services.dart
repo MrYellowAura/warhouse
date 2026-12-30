@@ -7,6 +7,7 @@ import '../services/saved_game.dart';
 import '../services/settings.dart';
 import '../services/stats.dart';
 import '../services/store.dart';
+import '../services/truce_memory.dart';
 
 /// Everything that lives as long as the app.
 class AppServices {
@@ -15,7 +16,8 @@ class AppServices {
       profile = Profile(store),
       stats = Stats(store),
       setups = SetupStore(store),
-      blackjack = BlackjackStore(store) {
+      blackjack = BlackjackStore(store),
+      truceMemory = TruceMemory(store) {
     audio = AudioService(settings);
     haptics = Haptics(settings);
     savedGame = SavedGame(store, profile);
@@ -26,6 +28,7 @@ class AppServices {
   final Stats stats;
   final SetupStore setups;
   final BlackjackStore blackjack;
+  final TruceMemory truceMemory;
   late final AudioService audio;
   late final Haptics haptics;
   late final SavedGame savedGame;

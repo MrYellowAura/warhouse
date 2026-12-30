@@ -22,6 +22,10 @@ class Stats extends ChangeNotifier {
     biggestBlackjackWin = j.integer('bjBest');
     duelsPlayed = j.integer('duels');
     duelsWon = min(j.integer('duelsWon'), duelsPlayed);
+    trucesPlayed = j.integer('truces');
+    trucesWon = min(j.integer('trucesWon'), trucesPlayed);
+    cardsShared = j.integer('shared');
+    cardsBetrayed = j.integer('betrayed');
     final cards = j
         .items<int>('best')
         .where((id) => id >= 0 && id < 52)
@@ -60,11 +64,18 @@ class Stats extends ChangeNotifier {
   int duelsPlayed = 0;
   int duelsWon = 0;
 
+  /// Matches of The Truce, and the cards played in them.
+  int trucesPlayed = 0;
+  int trucesWon = 0;
+  int cardsShared = 0;
+  int cardsBetrayed = 0;
+
   bool get isEmpty =>
       handsPlayed == 0 &&
       gamesPlayed == 0 &&
       blackjackRounds == 0 &&
-      duelsPlayed == 0;
+      duelsPlayed == 0 &&
+      trucesPlayed == 0;
 
   /// Share of hands won, from 0 to 1.
   double get winRate => handsPlayed == 0 ? 0 : handsWon / handsPlayed;
@@ -108,7 +119,21 @@ class Stats extends ChangeNotifier {
     _changed();
   }
 
+  /// Records a finished match of The Truce.
+  void recordTruce({
+    required bool won,
+    required int shared,
+    required int betrayed,
+  }) {
+    trucesPlayed++;
+    if (won) trucesWon++;
+    cardsShared += shared;
+    cardsBetrayed += betrayed;
+    _changed();
+  }
+
   void reset() {
+    trucesPlayed = trucesWon = cardsShared = cardsBetrayed = 0;
     duelsPlayed = duelsWon = 0;
     blackjackRounds = blackjackWins = blackjacks = biggestBlackjackWin = 0;
     handsPlayed = handsWon = biggestPot = 0;
@@ -132,6 +157,10 @@ class Stats extends ChangeNotifier {
       'bjBest': biggestBlackjackWin,
       'duels': duelsPlayed,
       'duelsWon': duelsWon,
+      'truces': trucesPlayed,
+      'trucesWon': trucesWon,
+      'shared': cardsShared,
+      'betrayed': cardsBetrayed,
       'best': [for (final c in bestHand?.best ?? const <PlayingCard>[]) c.id],
     });
   }

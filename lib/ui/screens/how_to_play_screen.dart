@@ -120,6 +120,54 @@ const _blackjackSteps = [
   ),
 ];
 
+const _truceSteps = [
+  (
+    'The goal',
+    'Two players, two cards each: Share and Betray. Both choose in secret and '
+        'turn their cards together. Most chips at the end wins.',
+  ),
+  (
+    'What it pays',
+    'Both share: 3 chips each. One betrays: 5 for the traitor, nothing for '
+        'the other. Both betray: 1 chip each.',
+  ),
+  (
+    'One message',
+    'Before you choose you may send one message of up to 80 characters. '
+        'Nobody has to tell the truth.',
+  ),
+  (
+    'How long it lasts',
+    'Either 5, 10 or 15 rounds, or a random length: at least 3 rounds, and '
+        'then a 20% chance of ending after every round.',
+  ),
+  (
+    'Alone',
+    'One of five enemies sits across the table. It locks its card before you '
+        'choose, and shows its face when the match is over. The Old General '
+        'learns from the matches you played on this device.',
+  ),
+  (
+    'War Council',
+    'Four to eight players with a new opponent every round. Everybody can see '
+        'who betrayed how often. With an odd number one player rests and gets '
+        '2 chips. Messages are only for your opponent, until the match is '
+        'over.',
+  ),
+  (
+    'Nobody can cheat unseen',
+    'Every card is locked with a code before the first one is shown, and '
+        'checked afterwards. The end of a random match comes from numbers '
+        'that all players locked. In a War Council, compare the match code at '
+        'the end: when it is the same for all, everybody saw the same match.',
+  ),
+  (
+    'Losing the connection',
+    'The match waits for 60 seconds. After that a duel is lost, and a council '
+        'goes on without the missing player.',
+  ),
+];
+
 class HowToPlayScreen extends StatefulWidget {
   const HowToPlayScreen({super.key, this.game = GameKind.poker});
 
@@ -214,7 +262,9 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
           ),
           if (!poker) ...[
             const SectionTitle('How a round works'),
-            _stepsPanel(_blackjackSteps),
+            _stepsPanel(
+              _game == GameKind.truce ? _truceSteps : _blackjackSteps,
+            ),
           ] else if (wide)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

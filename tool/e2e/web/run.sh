@@ -7,7 +7,7 @@
 #     --dart-define=SIGNALING_URL=ws://localhost:19555/peerjs -o WEB
 #   NODE_PATH=DIR/node_modules WEB=WEB tool/e2e/web/run.sh [TEST...]
 #
-# Tests: single sideways desktop blackjack online duel reload link public (needs the internet).
+# Tests: single sideways desktop blackjack online duel truce truceduel council reload link public (needs the internet).
 # SHOTS=DIR keeps screenshots, CHROME is the browser to use, and JOBS says how
 # many tests run at once (3, each with a browser of its own).
 set -euo pipefail

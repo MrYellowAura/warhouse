@@ -174,7 +174,7 @@ class _Wordmark extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Semantics(
       header: true,
-      label: 'War House, poker and blackjack',
+      label: 'War House, poker, blackjack and The Truce',
       child: ExcludeSemantics(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 230),

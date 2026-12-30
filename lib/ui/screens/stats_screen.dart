@@ -66,6 +66,13 @@ class StatsScreen extends StatelessWidget {
             ('Duels played', Chips.full(s.duelsPlayed)),
             ('Duels won', Chips.full(s.duelsWon)),
           ]),
+          const SectionTitle('The Truce'),
+          _Tiles([
+            ('Matches played', Chips.full(s.trucesPlayed)),
+            ('Matches won', Chips.full(s.trucesWon)),
+            ('Times shared', Chips.full(s.cardsShared)),
+            ('Times betrayed', Chips.full(s.cardsBetrayed)),
+          ]),
           const SizedBox(height: Gap.xl),
           AppButton(
             'Reset statistics',

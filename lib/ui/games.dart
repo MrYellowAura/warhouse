@@ -3,17 +3,22 @@ import 'package:flutter/widgets.dart';
 import '../core/blackjack/duel_config.dart';
 import '../core/game_config.dart';
 import '../core/room_rules.dart';
+import '../core/truce/truce_config.dart';
 import '../game/duel_session.dart';
 import '../game/table_session.dart';
+import '../game/truce_session.dart';
 import '../net/room.dart';
 import 'blackjack/blackjack_screen.dart';
 import 'blackjack/duel_screen.dart';
 import 'format.dart';
 import 'screens/single_player_screen.dart';
+import 'screens/truce_setup_screen.dart';
 import 'table/table_game.dart';
 import 'table/table_screen.dart';
+import 'truce/truce_screen.dart';
 import 'widgets/duel_config_editor.dart';
 import 'widgets/game_config_editor.dart';
+import 'widgets/truce_config_editor.dart';
 
 /// Everything the menus have to know about a game. A new game adds a
 /// [GameKind] and one of these, and appears in the menus by itself.
@@ -23,6 +28,7 @@ abstract class GameUi {
   static GameUi of(GameKind kind) => switch (kind) {
     GameKind.poker => const _Poker(),
     GameKind.blackjack => const _Blackjack(),
+    GameKind.truce => const _Truce(),
   };
 
   static List<GameUi> get all => [for (final k in GameKind.values) of(k)];
@@ -162,4 +168,58 @@ class _Blackjack extends GameUi {
   @override
   Widget guestTable(GameSession session) =>
       DuelScreen.guest(session as DuelSession);
+}
+
+class _Truce extends GameUi {
+  const _Truce();
+
+  @override
+  GameKind get kind => GameKind.truce;
+
+  @override
+  String get picture => 'assets/ui/game_truce.webp';
+
+  @override
+  String get players => '2–${TruceConfig.councilMax}';
+
+  @override
+  Widget get single => const TruceSetupScreen();
+
+  @override
+  Widget editor(
+    RoomRules rules,
+    ValueChanged<RoomRules> onChanged, {
+    int playersInRoom = 0,
+  }) => TruceConfigEditor(
+    config: rules as TruceConfig,
+    players: playersInRoom,
+    onChanged: onChanged,
+  );
+
+  static String _mode(TruceConfig config) =>
+      config.council ? 'War Council' : 'Duel';
+
+  @override
+  String summary(RoomRules rules) {
+    final config = rules as TruceConfig;
+    return '${_mode(config)}  ·  ${config.lengthLabel}';
+  }
+
+  @override
+  List<(String, String)> details(RoomRules rules) {
+    final config = rules as TruceConfig;
+    return [
+      ('Mode', _mode(config)),
+      ('Length', config.lengthLabel),
+      if (config.random) ('Ends', '20% a round, from round 3'),
+      ('Clock', _clock(config.turnSeconds)),
+    ];
+  }
+
+  @override
+  Widget hostTable(HostedRoom room) => TruceScreen.host(room);
+
+  @override
+  Widget guestTable(GameSession session) =>
+      TruceScreen.guest(session as TruceSession);
 }

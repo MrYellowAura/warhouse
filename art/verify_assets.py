@@ -104,8 +104,18 @@ for n in ("single", "multi", "blackjack"):
     image(A / ("ui/mode_%s.webp" % n), 640, 480, False)
 image(A / "ui/trophy.webp", 384, 384, True)
 image(A / "ui/empty_lan.webp", 384, 384, True)
+# The Truce
+for n in ("share", "betray", "back"):
+    image(A / ("truce/%s.webp" % n), 240, 336, True)
+for n in ("glove_you", "glove_other"):
+    image(A / ("truce/%s.webp" % n), 300, 420, True)
+image(A / "truce/lamp.webp", 260, 170, True)
+image(A / "truce/candle.webp", 120, 170, True)
+for n in "stranger mirror widow snake gambler general".split():
+    image(A / ("truce/%s.webp" % n), 240, 240, False)
+image(A / "ui/game_truce.webp", 640, 480, False)
 # sound
-for n in "deal flip check bet collect fold turn tick win lose tap allin join leave emote".split():
+for n in "deal flip check bet collect fold turn tick win lose tap allin join leave emote heart share betray".split():
     audio(n, .04, 2.6, 1)
 audio("lounge", 40, 60, 2)
 

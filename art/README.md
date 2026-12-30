@@ -14,6 +14,7 @@ scripts in this folder. All drawings are original vector work, all sound is synt
 | `build_table.py [chips] [textures] [emblem]` | chips, felt, leather, emblem, dealer button |
 | `build_brand.py [brand] [icons]` | logo, wordmarks, Android, iOS, web, Linux and Windows icons, splash |
 | `build_ui.py [modes] [spots] [store]` | illustrations, store feature graphic |
+| `build_truce.py [table] [enemies] [poster]` | cards, gloves, lamp, candle, enemies and poster of The Truce |
 | `build_audio.py [names]` | one-shots and the lounge loop; prints duration, level, centroid and loop figures |
 
 `src/` holds the generated SVG of each vector drawing. Edit the scripts, not the SVGs: they are overwritten.

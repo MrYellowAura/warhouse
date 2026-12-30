@@ -1,6 +1,6 @@
 # War House: architecture
 
-Texas Hold'em and blackjack for Android, iOS, the web, Linux and Windows. Poker is played against
+Texas Hold'em, blackjack and The Truce for Android, iOS, the web, Linux and Windows. Poker is played against
 bots or peer to peer (same Wi-Fi or over the internet, host + join), blackjack against the house.
 Play chips only: no accounts, no purchases, no real money.
 
@@ -67,7 +67,10 @@ The app has to run well on slow devices. What takes care of that:
   1120x336 transparent, for dark and light themes.
 * `assets/ui/mode_{single,multi,blackjack}.webp` 640x480 illustrations, `assets/ui/trophy.webp` 384x384,
   `assets/ui/empty_lan.webp` 384x384 (no games found).
-* `assets/audio/{deal,flip,check,bet,collect,fold,turn,tick,win,lose,tap,allin,join,leave,emote}.mp3` short one-shots,
+* `assets/truce/{share,betray,back}.webp` 240x336 cards, `glove_{you,other}.webp` 300x420, `lamp.webp` 260x170,
+  `candle.webp` 120x170 (the app draws the flame), `{stranger,mirror,widow,snake,gambler,general}.webp` 240x240.
+  `assets/ui/game_truce.webp` 640x480.
+* `assets/audio/{deal,flip,check,bet,collect,fold,turn,tick,win,lose,tap,allin,join,leave,emote,heart,share,betray}.mp3` short one-shots,
   `assets/audio/lounge.mp3` a loopable quiet ambient bed of 40 to 60 s.
 
 Total assets budget: 6 MB.
@@ -104,6 +107,14 @@ Total assets budget: 6 MB.
 `lib/core/blackjack/blackjack.dart` holds the rules, the shoe and the player's chips. `BlackjackController` adds
 pacing and sound: the rules move on at once and the screen follows, with the controls hidden while `busy`.
 `BlackjackStore` writes the table after every move, so closing the app does not undo a bet.
+
+### The Truce
+
+`lib/core/truce` is pure: `truce.dart` pays rounds and pairs players, `seal.dart` locks and opens cards and decides random
+endings, `enemies.dart` and `verdict.dart` hold the enemies, lies and titles. `TruceHost` only passes locks and openings
+around. `TrucePlayer` (in `lib/game/truce_session.dart`) runs on every device: it keeps the secrets, opens the card once
+all locks are known, and checks each round. What it finds ends the match (`foulPlay`). `TruceView` carries no chips, pairs
+or winner: every device works them out from the rounds. An enemy is a `TruceBot` in an ordinary seat.
 
 ## 5. Desktop
 

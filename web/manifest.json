@@ -1,11 +1,11 @@
 {
-    "name": "War House: Poker and Blackjack",
+    "name": "War House: Poker, Blackjack and The Truce",
     "short_name": "War House",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#16080D",
     "theme_color": "#16080D",
-    "description": "Poker and blackjack, alone or with your friends. Play chips only.",
+    "description": "Poker, blackjack and The Truce, alone or with your friends. Play chips only.",
     "orientation": "any",
     "categories": ["games", "entertainment"],
     "prefer_related_applications": false,

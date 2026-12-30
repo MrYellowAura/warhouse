@@ -7,5 +7,6 @@ python3 build_avatars.py
 python3 build_table.py
 python3 build_brand.py
 python3 build_ui.py
+python3 build_truce.py
 python3 build_audio.py
 python3 verify_assets.py

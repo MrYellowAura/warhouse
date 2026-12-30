@@ -33,6 +33,9 @@ class DuelConfig implements RoomRules {
   GameKind get game => GameKind.blackjack;
 
   @override
+  int get minPlayers => 2;
+
+  @override
   int get maxSeats => 2;
 
   @override

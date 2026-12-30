@@ -2,7 +2,7 @@
 
 **[Play it in your browser](https://mryellowaura.github.io/warhouse/)**
 
-Texas Hold'em and blackjack for Android, iOS, the web, Linux and Windows, made with Flutter.
+Texas Hold'em, blackjack and The Truce for Android, iOS, the web, Linux and Windows, made with Flutter.
 
 - **Single player**: pick 1 to 8 opponents from ten bots with their own styles, and set the format,
   betting limit, stacks, blinds, antes, blind increases, clock and speed. An unfinished game is kept on the
@@ -10,6 +10,8 @@ Texas Hold'em and blackjack for Android, iOS, the web, Linux and Windows, made w
 - **Multiplayer, peer to peer**: one player hosts, friends join. On the same Wi-Fi through a list of nearby
   games or an address, over the internet with a six-character room code.
 - **Blackjack**: against the house, with splits, doubles and insurance, 1 to 8 decks, and a choice of dealer rules.
+- **The Truce**: a mind game of trust and betrayal. Alone against one of five hidden enemies, as a duel, or as a War
+  Council of 4 to 8. Cards are locked with SHA-256 before anybody shows one. See `GAME_LOG.md`.
 - **Themes**: burgundy, green, red, grey, black and navy, each dark or light, plus table and card back colours.
   Every choice is kept on the device.
 - Play chips only. No accounts, no ads, no purchases, no real money.
@@ -37,7 +39,7 @@ a host you trust.
 With a room code the two devices are introduced by a small matchmaking server and then connect directly
 to each other over encrypted WebRTC. Game traffic does not pass through the server.
 
-If a guest loses the connection the game keeps their seat for 90 seconds and the app reconnects by itself.
+If a guest loses the connection the game keeps their seat for 90 seconds (60 in The Truce) and the app reconnects by itself.
 If the host leaves, the game ends.
 
 ### Before you launch: use your own matchmaking server

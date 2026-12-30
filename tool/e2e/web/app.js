@@ -152,6 +152,35 @@ class App {
     return node;
   }
 
+  /**
+   * Has the page note every text that matches [pattern], and when it came and
+   * went. Nothing is missed, however busy the computer is.
+   */
+  async record(pattern) {
+    await this.page.evaluate((source) => {
+      const wanted = new RegExp(source);
+      window.seenTexts = [];
+      let now;
+      new MutationObserver(() => {
+        const text = [...document.querySelectorAll('[id^="flt-semantic-node-"]')]
+          .map((e) => {
+            const own = [...e.childNodes].filter((n) => n.nodeType === 3 || n.nodeName === 'SPAN');
+            return (e.getAttribute('aria-label') || own.map((n) => n.textContent).join('')).trim();
+          })
+          .find((t) => wanted.test(t));
+        if (text === now?.text) return;
+        if (now) now.ms = Math.round(performance.now() - now.at);
+        now = text && { text, at: performance.now() };
+        if (now) window.seenTexts.push(now);
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    }, pattern.source);
+  }
+
+  /** What [record] has noted so far. */
+  async recorded() {
+    return this.page.evaluate(() => window.seenTexts);
+  }
+
   /** Writes [text] into the only text field, or the one called [label]. */
   async type(text, label = /.*/) {
     const field = await this.waitFor(label, { role: 'field' });

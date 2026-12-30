@@ -60,7 +60,7 @@ class RoomServer implements HostedRoom {
     required this._config,
     this.pacing,
     this.lobbyGrace = const Duration(seconds: 20),
-    this.gameGrace = const Duration(seconds: 90),
+    this.gameGrace,
   }) : _me = PlayerInfo(
          id: playerIdOfHost,
          name: Protocol.cleanText(me.name, Protocol.maxNameLength, 'Host'),
@@ -89,7 +89,9 @@ class RoomServer implements HostedRoom {
 
   /// How long a seat is kept for a guest who lost the connection.
   final Duration lobbyGrace;
-  final Duration gameGrace;
+
+  /// The same during a game. Null for as long as the game wants.
+  final Duration? gameGrace;
 
   RoomRules _config;
   final List<BotProfile> _bots = [];
@@ -186,8 +188,8 @@ class RoomServer implements HostedRoom {
   GameSession startGame() {
     if (_closed) throw const RoomException('This room is closed.');
     if (_gameRunning) throw const RoomException('The game is already running.');
-    if (lobby.players.length < 2) {
-      throw const RoomException('You need at least two players.');
+    if (lobby.players.length < _config.minPlayers) {
+      throw RoomException('You need at least ${_config.minPlayers} players.');
     }
     _tableChanges?.cancel();
     _table?.dispose();
@@ -426,7 +428,7 @@ class RoomServer implements HostedRoom {
     guest.link = null;
     _table?.setConnected(guest.info.id, false);
     guest.giveUp = Timer(
-      _gameRunning ? gameGrace : lobbyGrace,
+      _gameRunning ? gameGrace ?? _game.grace : lobbyGrace,
       () => _dropGuest(guest),
     );
     _lobbyChanged();

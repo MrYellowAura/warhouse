@@ -4,6 +4,7 @@ import '../core/bots/bot_profile.dart';
 import '../core/blackjack/duel_config.dart';
 import '../core/game_config.dart';
 import '../core/room_rules.dart';
+import '../core/truce/truce_config.dart';
 import 'store.dart';
 
 /// A single player game ready to start: the rules and who to play against.
@@ -49,6 +50,7 @@ class SetupStore {
 
   static const _single = 'setup.single';
   static const _host = 'setup.host';
+  static const _truce = 'setup.truce';
   final Store _store;
 
   GameSetup get single {
@@ -69,10 +71,21 @@ class SetupStore {
     'bots': value.bots,
   });
 
+  /// The last match of The Truce against an unknown enemy.
+  TruceConfig get truce => TruceConfig.fromJson({
+    ..._store.read(_truce).map,
+    'council': false,
+    // Nobody is kept waiting.
+    'turn': 0,
+  });
+
+  set truce(TruceConfig value) => _store.write(_truce, value.toJson());
+
   /// Where the rules of each game are kept.
   static String _rulesKey(GameKind game) => switch (game) {
     GameKind.poker => 'config',
     GameKind.blackjack => 'duel',
+    GameKind.truce => 'truce',
   };
 
   ({RoomRules rules, String roomName, bool lan, bool internet}) hosting(
@@ -84,6 +97,7 @@ class SetupStore {
       rules: switch (game) {
         GameKind.poker => GameConfig.fromJson(rules),
         GameKind.blackjack => DuelConfig.fromJson(rules),
+        GameKind.truce => TruceConfig.fromJson(rules),
       },
       roomName: j.text('roomName'),
       lan: j.flag('lan', fallback: true),

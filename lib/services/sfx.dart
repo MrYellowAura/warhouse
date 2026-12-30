@@ -14,7 +14,10 @@ enum Sfx {
   allin(volume: 0.9),
   join(volume: 0.6),
   leave(volume: 0.6),
-  emote(volume: 0.6);
+  emote(volume: 0.6),
+  heart(voices: 2, volume: 0.9),
+  share(volume: 0.7),
+  betray(volume: 0.8);
 
   const Sfx({this.voices = 1, this.volume = 1});
 

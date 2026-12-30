@@ -40,10 +40,12 @@ void main() {
     'games together': const GamesScreen.multiplayer(),
     'host poker': const HostScreen(game: GameKind.poker),
     'host blackjack': const HostScreen(game: GameKind.blackjack),
+    'host the truce': const HostScreen(game: GameKind.truce),
     'profile': const ProfileScreen(),
     'settings': const SettingsScreen(),
     'statistics': const StatsScreen(),
     'how to play': const HowToPlayScreen(),
+    'how to play the truce': const HowToPlayScreen(game: GameKind.truce),
     'about': const AboutScreen(),
   };
 

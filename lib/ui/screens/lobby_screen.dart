@@ -203,6 +203,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final host = _host;
     final bots = RoomGame.of(lobby.game).allowsBots;
+    final missing = lobby.config.minPlayers - lobby.players.length;
 
     final invite = Column(
       children: [
@@ -277,12 +278,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 children: [
                   Expanded(
                     child: Note(
-                      lobby.players.length < 2
+                      missing > 0
                           ? bots
                                 ? 'You need at least one more player. Bots count.'
-                                : 'Waiting for the other player.'
+                                : missing == 1 && lobby.config.maxSeats == 2
+                                ? 'Waiting for the other player.'
+                                : 'Waiting for $missing more '
+                                      '${missing == 1 ? 'player' : 'players'}.'
                           : 'Keep the app open while you host.',
-                      icon: lobby.players.length < 2
+                      icon: missing > 0
                           ? Icons.group_add_rounded
                           : Icons.info_outline_rounded,
                     ),
@@ -292,7 +296,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     'Start game',
                     key: const Key('start-game'),
                     kind: ButtonKind.primary,
-                    onTap: lobby.players.length < 2 ? null : _start,
+                    onTap: missing > 0 ? null : _start,
                   ),
                 ],
               ),

@@ -9,12 +9,18 @@ import '../core/game_config.dart';
 import '../core/room_rules.dart';
 import '../core/table_event.dart';
 import '../core/table_view.dart';
+import '../core/truce/seal.dart';
+import '../core/truce/truce_config.dart';
+import '../core/truce/truce_view.dart';
 import '../game/duel_host.dart';
 import '../game/duel_session.dart';
 import '../game/game_host.dart';
 import '../game/local_session.dart';
 import '../game/table_host.dart';
 import '../game/table_session.dart';
+import '../game/truce_host.dart';
+import '../game/truce_session.dart';
+import 'protocol.dart';
 
 /// How a room takes what a guest sent.
 enum Heard {
@@ -36,10 +42,15 @@ abstract class RoomGame {
   static RoomGame of(GameKind kind) => switch (kind) {
     GameKind.poker => const _PokerRoom(),
     GameKind.blackjack => const _DuelRoom(),
+    GameKind.truce => const _TruceRoom(),
   };
 
   /// Whether bots can fill seats.
   bool get allowsBots => false;
+
+  /// How long a seat in a running game is kept for a guest who lost the
+  /// connection.
+  Duration get grace => const Duration(seconds: 90);
 
   /// [rules] with at least [seats] seats, if the game can have so many.
   RoomRules withSeats(RoomRules rules, int seats) => rules;
@@ -355,4 +366,114 @@ class _RemoteDuel extends RemoteSession implements DuelSession {
 
   @override
   void act(DuelMove move) => link.send('move', {'q': _turn, 'm': move.name});
+}
+
+// The Truce -----------------------------------------------------------------
+
+class _TruceRoom extends RoomGame {
+  const _TruceRoom();
+
+  @override
+  Duration get grace => TruceHost.grace;
+
+  @override
+  RoomRules withSeats(RoomRules rules, int seats) => seats > rules.maxSeats
+      ? (rules as TruceConfig).copyWith(council: true)
+      : rules;
+
+  @override
+  String lateArrival(RoomRules rules, {required bool wasHere}) =>
+      'This match has already started.';
+
+  @override
+  GameHost create(RoomRules rules, List<BotProfile> bots, {Pacing? pacing}) =>
+      TruceHost(rules as TruceConfig, pace: pacing == Pacing.instant ? 0 : 1);
+
+  @override
+  GameSession sit(
+    GameHost host,
+    String playerId, {
+    required String roomCode,
+    required Future<void> Function() onLeave,
+    required void Function(String playerId) onKick,
+  }) => LocalTruceSession(
+    host as TruceHost,
+    playerId,
+    isMultiplayer: true,
+    roomCode: roomCode,
+    onLeave: onLeave,
+  );
+
+  @override
+  Heard hear(GameHost? host, String id, Map<String, Object?> m) {
+    final truce = host as TruceHost?;
+    final turn = m['q'];
+    if (turn is! int) return Heard.nonsense;
+    final bool? done;
+    try {
+      done = switch (m['k']) {
+        'say' => truce?.say(id, m['t']! as String, turn: turn),
+        'lock' => truce?.lock(id, TruceLock.fromJson(m['l']), turn: turn),
+        'open' => truce?.open(id, TruceOpening.fromJson(m['o']), turn: turn),
+        _ => throw const FormatException(),
+      };
+    } catch (_) {
+      return Heard.nonsense;
+    }
+    return done ?? false ? Heard.move : Heard.understood;
+  }
+
+  @override
+  RemoteSession connect(RemoteLink link, Map<String, Object?> first) =>
+      _RemoteTruce(link, _RemoteTruce._read(first));
+}
+
+class _RemoteTruce extends RemoteSession
+    with TrucePlayer
+    implements TruceSession {
+  _RemoteTruce(super.link, TruceView view) {
+    take(view);
+  }
+
+  static TruceView _read(Map<String, Object?> m) => TruceView.fromJson(
+    m['view']! as Map<String, Object?>,
+    cleanName: (n) => Protocol.cleanText(n, Protocol.maxNameLength, 'Player'),
+    cleanAvatar: Protocol.cleanAvatar,
+  );
+
+  @override
+  void receive(Map<String, Object?> message) => take(_read(message));
+
+  @override
+  void setStatus(SessionStatus status) {
+    final back =
+        this.status == SessionStatus.reconnecting &&
+        status == SessionStatus.connected;
+    super.setStatus(status);
+    if (back) resend();
+  }
+
+  @override
+  void end(String reason) {
+    super.end(reason);
+    closeUpdates();
+  }
+
+  @override
+  void sendMessage(String text, int turn) =>
+      link.send('say', {'q': turn, 't': text});
+
+  @override
+  void sendLock(TruceLock lock, int turn) =>
+      link.send('lock', {'q': turn, 'l': lock.toJson()});
+
+  @override
+  void sendOpening(TruceOpening opening, int turn) =>
+      link.send('open', {'q': turn, 'o': opening.toJson()});
+
+  @override
+  void sendEmote(String id) {}
+
+  @override
+  void goOn() {}
 }

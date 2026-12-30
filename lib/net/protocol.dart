@@ -8,7 +8,8 @@ import 'room.dart';
 /// what they are.
 ///
 /// Guest to host: `hello`, `emote`, `ping`, `bye`, and the moves of the game:
-/// `act`, `rebuy`, `away` in poker, `bet`, `move` in blackjack.
+/// `act`, `rebuy`, `away` in poker, `bet`, `move` in blackjack, `say`, `lock`,
+/// `open` in The Truce.
 /// Host to guest: `welcome`, `refuse`, `lobby`, `table`, `pong`, `closed`.
 abstract final class Protocol {
   /// Raise when messages change in a way older versions cannot handle.

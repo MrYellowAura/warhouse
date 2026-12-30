@@ -20,7 +20,7 @@ find "$tree" -type d -exec chmod 755 {} +
 find "$tree" -type f -exec chmod 644 {} +
 chmod 755 "$tree/usr/lib/warhouse/warhouse"
 
-summary='Poker and blackjack, alone or with friends'
+summary='Poker, blackjack and The Truce, alone or with friends'
 deb=$work/deb
 cp -r "$tree" "$deb"
 mkdir "$deb/DEBIAN"
@@ -36,7 +36,7 @@ Depends: libc6 (>= 2.34), libstdc++6, libgtk-3-0t64 | libgtk-3-0, libepoxy0, lib
 Recommends: libpulse0
 Description: $summary
  Play Texas Hold'em against computer opponents, with friends on the same
- network or over the internet, and blackjack against the house.
+ network or over the internet, blackjack against the house, and The Truce.
 END
 dpkg-deb --root-owner-group -Zxz --build "$deb" "$root/releases/WarHouse-$version-ubuntu-amd64.deb"
 
@@ -59,7 +59,7 @@ Recommends: pulseaudio-libs
 %global __strip /bin/true
 %description
 Play Texas Hold'em against computer opponents, with friends on the same
-network or over the internet, and blackjack against the house.
+network or over the internet, blackjack against the house, and The Truce.
 %install
 cp -a $tree/. %{buildroot}/
 %files

@@ -46,6 +46,9 @@ class GameConfig implements RoomRules {
   @override
   GameKind get game => GameKind.poker;
 
+  @override
+  int get minPlayers => minSeats;
+
   final GameFormat format;
   final BettingLimit limit;
   final GameSpeed speed;

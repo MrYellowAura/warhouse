@@ -87,6 +87,7 @@ class _WarHouseAppState extends State<WarHouseApp> with WidgetsBindingObserver {
         ChangeNotifierProvider<SavedGame>.value(value: services.savedGame),
         Provider.value(value: services.setups),
         Provider.value(value: services.blackjack),
+        Provider.value(value: services.truceMemory),
         Provider.value(value: services.audio),
         Provider.value(value: services.haptics),
       ],

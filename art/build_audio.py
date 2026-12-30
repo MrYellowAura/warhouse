@@ -249,10 +249,41 @@ def s_emote():
     return m.x
 
 
+def s_heart():
+    """Two beats, felt more than heard."""
+    m = Mix(.62)
+    for at, g in ((0, 1), (.21, .72)):
+        t = t_(.24)
+        x = np.sin(2 * np.pi * (52 * t + 34 * .03 * (1 - np.exp(-t / .03)))) * np.exp(-t / .060) * np.minimum(1, t / .006)
+        # Small speakers have no bass, so a little of the body sits higher.
+        m.add(at, x + .28 * modes(.24, [128, 196], [.034, .022], [1, .5], 9), g)
+    return m.x
+
+
+def s_share():
+    m = Mix(1.25)
+    for i, n in enumerate((62, 69, 74, 78)):
+        m.add(.05 * i, ep(midi(n), .75, .5, .3, .5), .5)
+    return verb(m.x, .6, .2)
+
+
+def s_betray():
+    """A blade out of its sheath, and a low cluster under it."""
+    m = Mix(1.2)
+    d = .34
+    m.add(0, slide(d, 2200, 9500, 91), .55)
+    m.add(.05, modes(.6, [3150, 4720, 6240], [.13, .09, .05], [.5, .35, .2], 12) * np.minimum(1, t_(.6) / .03), .30)
+    for n, g in ((38, .9), (39, .7), (45, .5)):
+        m.add(.20, ep(midi(n), .7, .8, .28, .2), g)
+    m.add(.20, knock(31, 92), .7)
+    return verb(m.x, .5, .16)
+
+
 # peak in dBFS: struck objects sit at -3, sustained tones a little lower so they do not sound louder
 SHOTS = {"deal": (s_deal, -3), "flip": (s_flip, -3), "check": (s_check, -3), "bet": (s_bet, -3), "collect": (s_collect, -3),
          "fold": (s_fold, -3), "turn": (s_turn, -5), "tick": (s_tick, -3), "win": (s_win, -4), "lose": (s_lose, -4.5),
-         "tap": (s_tap, -4), "allin": (s_allin, -3), "join": (s_join, -5), "leave": (s_leave, -5), "emote": (s_emote, -4)}
+         "tap": (s_tap, -4), "allin": (s_allin, -3), "join": (s_join, -5), "leave": (s_leave, -5), "emote": (s_emote, -4),
+         "heart": (s_heart, -3), "share": (s_share, -5), "betray": (s_betray, -4)}
 
 
 def finish(x, peak, fade=.012):

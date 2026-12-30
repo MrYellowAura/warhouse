@@ -78,6 +78,78 @@ async function foreignCards(app) {
   );
 }
 
+const ENEMIES = /The (Mirror|Widow|Snake|Gambler|Old General)/;
+const TRUCE_RESULT = /(\+3 each|\+5 for you|Nothing for you|\+1 each)$/;
+
+/** Everybody in one room of The Truce, with [options] chosen by the host. */
+async function seatTruce(apps, options) {
+  const [host, ...guests] = apps;
+  await host.tap('Multiplayer');
+  await host.tap('The Truce');
+  await host.tap(/^Host a game/);
+  for (const option of options) await host.tap(option);
+  await host.shot('rules');
+  await host.tap('Open the room');
+  const code = (await host.waitFor(/^Room code( \w){6}$/)).label
+    .replace('Room code', '')
+    .replaceAll(' ', '');
+  await host.waitFor('Friends can join from anywhere', { seconds: 30 });
+  for (const guest of guests) {
+    await joinWithCode(guest, code);
+    await guest.waitFor('Waiting for the host to start the game.', { seconds: 40 });
+  }
+  await host.waitFor(new RegExp(`^Players \\(${apps.length} of`));
+  await host.shot('lobby');
+  await host.tap('Start game');
+  host.code = code;
+}
+
+/** Plays a match to the end and returns how many rounds it had. */
+async function playTruce(apps, watch) {
+  const over = () => apps[0].find('Back to menu', { role: 'button' });
+  const end = Date.now() + 400000;
+  let round = 0;
+  while (!(await over())) {
+    assert.ok(Date.now() < end, 'the match takes too long');
+    const button = await apps[0].find('Share', { role: 'button' });
+    if (!button) {
+      await sleep(200);
+      continue;
+    }
+    round++;
+    if (watch) {
+      await apps[1].type('I will share. Promise.', /Message/);
+      await apps[1].tap('Send');
+      await apps[0].waitFor(/says: I will share/);
+      await apps[0].tap('Share');
+      await apps[1].waitFor('Their card is locked, face down');
+      const leak = (await apps[1].nodes()).find((n) => /Their card: /.test(n.label));
+      assert.equal(leak, undefined, 'a card is open before both are locked');
+      await apps[0].shot(`round-${round}`);
+      await apps[1].tap('Betray');
+      await apps[1].waitFor(TRUCE_RESULT);
+      await apps[1].shot(`round-${round}`);
+    } else {
+      await Promise.all(apps.map((a, i) => a.tap((i + round) % 3 ? 'Share' : 'Betray', { seconds: 40 })));
+      // The reveal takes 7.5 seconds, the next round begins after it.
+      await sleep(5500);
+      await apps[0].shot(`round-${round}`);
+      await apps[1].shot(`round-${round}`);
+    }
+  }
+  return round;
+}
+
+/** All ended, and all saw the same cards. */
+async function sameMatch(apps) {
+  const codes = new Set();
+  for (const app of apps) {
+    codes.add((await app.waitFor(/^Match code/)).label);
+    await app.shot('result');
+  }
+  assert.equal(codes.size, 1, [...codes].join(' '));
+}
+
 async function fullRing(test, name, shape) {
   const app = await open(test, name, shape);
   await app.shot('home');
@@ -243,6 +315,81 @@ const tests = {
     await guest.tap('Leave the table');
     await guest.tap('Leave');
     await host.waitFor('You win');
+  },
+
+  /** The Truce alone: the enemy locks first and is named only at the end. */
+  async truce(test) {
+    const app = await open(test, 'truce', PHONE);
+    await app.tap('Single player');
+    await app.tap('The Truce');
+    await app.shot('setup');
+    await app.tap('5 rounds');
+    await app.tap('Sit down');
+    for (let round = 1; round <= 5; round++) {
+      await app.waitFor('Their card is locked, face down');
+      assert.equal(await app.find(ENEMIES), undefined, 'the enemy stays secret');
+      if (round === 1) {
+        await app.type('I will share this time', /Message/);
+        await app.tap('Send');
+        await app.waitFor('You said: I will share this time');
+        await app.shot('table');
+      }
+      await app.tap(round === 1 ? 'Betray' : 'Share');
+      await sleep(1600);
+      await app.shot(`turning-${round}`);
+      await app.waitFor(TRUCE_RESULT);
+      await app.shot(`round-${round}`);
+      await app.tap('Go on');
+    }
+    await app.waitFor(/^You faced The/);
+    await app.shot('result');
+  },
+
+  /** Two browsers and a match nobody knows the length of. */
+  async truceduel(test) {
+    const host = await open(test, 'host', DESKTOP);
+    const guest = await open(test, 'guest', PHONE);
+    await seatTruce([host, guest], ['Random']);
+    const rounds = await playTruce([host, guest], true);
+    assert.ok(rounds >= 3, `only ${rounds} rounds`);
+    await sameMatch([host, guest]);
+    await host.tap('Play again');
+    await host.waitFor(/^Round 1\b/);
+    await guest.waitFor(/^Round 1\b/);
+
+    // A page that is closed after locking a card comes back and chooses anew.
+    await guest.tap('Betray');
+    const { code } = host;
+    await guest.reload();
+    await host.waitFor(/^Waiting for /);
+    await host.shot('paused');
+    await joinWithCode(guest, code);
+    await guest.tap('Share');
+    await host.tap('Share');
+    await guest.waitFor('The truce holds. +3 each');
+    await host.waitFor('The truce holds. +3 each');
+    await guest.page.browserContext().close();
+    test.apps = [host];
+    // Nobody comes back this time.
+    await host.waitFor(/^Waiting for /, { seconds: 30 });
+    await host.waitFor('You win', { seconds: 90 });
+  },
+
+  /** A War Council with every chair taken. */
+  async council(test) {
+    const apps = [];
+    for (let i = 1; i <= 8; i++) {
+      apps.push(await open(test, `player${i}`, i === 1 ? DESKTOP : PHONE));
+    }
+    await seatTruce(apps, ['War Council', '5 rounds']);
+    for (const app of apps) await app.record(TRUCE_RESULT);
+    assert.equal(await playTruce(apps, false), 5);
+    for (const app of apps) {
+      const results = await app.recorded();
+      console.log(app.name, results.map((r) => `${r.text} (${r.ms} ms)`).join(' | '));
+      assert.equal(results.length, 5, `${app.name} has not seen every result`);
+    }
+    await sameMatch(apps);
   },
 
   /** A guest whose page is reloaded in the middle of a hand. */
