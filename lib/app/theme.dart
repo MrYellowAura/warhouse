@@ -1,31 +1,67 @@
 import 'package:flutter/material.dart';
 
-/// Brand colours. See docs/ARCHITECTURE.md, section 3.
+import 'palette.dart';
+
+export 'palette.dart';
+
+/// Colours of the chosen theme. See docs/ARCHITECTURE.md, section 2.
+///
+/// Read them while building or painting. The app rebuilds everything when the
+/// theme changes, so they may be used without a `BuildContext`.
 abstract final class Brand {
-  static const night = Color(0xFF0B1418);
-  static const nightDeep = Color(0xFF070D10);
-  static const slate = Color(0xFF16242A);
-  static const slateHi = Color(0xFF21343C);
-  static const line = Color(0xFF2C434C);
-  static const felt = Color(0xFF0F4A45);
-  static const feltHi = Color(0xFF1B6A61);
+  static Palette get palette => _palette;
+  static Palette _palette = Palette.of(ThemeColour.burgundy, dark: true);
+
+  /// Fewer shadows and textures, for slow devices.
+  static bool lite = false;
+
+  static bool get isDark => palette.isDark;
+
+  /// Only for the app itself, which rebuilds the interface afterwards.
+  static void use(Palette palette) => _palette = palette;
+
+  static Color get night => _palette.night;
+  static Color get nightDeep => _palette.nightDeep;
+  static Color get glow => _palette.glow;
+  static Color get slate => _palette.slate;
+  static Color get slateHi => _palette.slateHi;
+  static Color get line => _palette.line;
+  static Color get text => _palette.text;
+  static Color get mist => _palette.mist;
+  static Color get brass => _palette.accent;
+  static Color get brassHi => _palette.accentHi;
+  static Color get brassDeep => _palette.accentDeep;
+  static Color get chosen => _palette.chosen;
+  static Color get danger => _palette.danger;
+  static Color get good => _palette.good;
+
+  /// Text on accent surfaces.
+  static Color get onBrass => _palette.onAccent;
+
+  static LinearGradient get brassGradient => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [_palette.accentTop, _palette.accentBottom],
+  );
+}
+
+/// Colours of things that lie on the felt. The same in every theme.
+abstract final class Felt {
   static const brass = Color(0xFFD9A441);
   static const brassHi = Color(0xFFF2CD7E);
   static const brassDeep = Color(0xFFA9762A);
+  static const onBrass = Color(0xFF22180A);
   static const ivory = Color(0xFFF6EFDF);
   static const garnet = Color(0xFFB3324A);
   static const garnetHi = Color(0xFFE77D8F);
-  static const mist = Color(0xFF8FA3A5);
+  static const mist = Color(0xFFB9A8AB);
 
-  /// Text on brass surfaces.
-  static const onBrass = Color(0xFF22180A);
-
-  static const brassGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFFEBC06A), Color(0xFFCF9836)],
-  );
+  /// Cloth shown behind a card back that is still loading.
+  static const cloth = Color(0xFF7A2238);
 }
+
+/// [shadow], unless the player asked for lighter graphics.
+List<BoxShadow>? softShadow(BoxShadow shadow) => Brand.lite ? null : [shadow];
 
 /// Spacing steps used throughout the interface.
 abstract final class Gap {
@@ -45,17 +81,20 @@ const _tabular = [FontFeature.tabularFigures()];
 
 /// Text styles that are not part of the Material text theme.
 abstract final class Type {
-  /// Chip counts and other figures.
+  /// Chip counts and other figures on the felt.
   static const number = TextStyle(
     fontFamily: _condensed,
     fontWeight: FontWeight.w700,
     fontFeatures: _tabular,
-    color: Brand.ivory,
+    color: Felt.ivory,
     height: 1.1,
   );
 
+  /// The same on pages and panels.
+  static TextStyle get figure => number.copyWith(color: Brand.text);
+
   /// Small capitals-like label above a group.
-  static const overline = TextStyle(
+  static TextStyle get overline => TextStyle(
     fontFamily: _condensed,
     fontWeight: FontWeight.w700,
     fontSize: 13,
@@ -64,7 +103,7 @@ abstract final class Type {
     height: 1.2,
   );
 
-  static const caption = TextStyle(
+  static TextStyle get caption => TextStyle(
     fontFamily: 'Roboto',
     fontSize: 13,
     height: 1.35,
@@ -73,15 +112,17 @@ abstract final class Type {
 }
 
 ThemeData buildTheme() {
-  const scheme = ColorScheme.dark(
+  final brightness = Brand.palette.isDark ? Brightness.dark : Brightness.light;
+  final scheme = ColorScheme(
+    brightness: brightness,
     primary: Brand.brass,
     onPrimary: Brand.onBrass,
-    secondary: Brand.feltHi,
-    onSecondary: Brand.ivory,
-    error: Brand.garnetHi,
+    secondary: Brand.brassDeep,
+    onSecondary: Brand.onBrass,
+    error: Brand.danger,
     onError: Brand.night,
     surface: Brand.slate,
-    onSurface: Brand.ivory,
+    onSurface: Brand.text,
     onSurfaceVariant: Brand.mist,
     outline: Brand.line,
     outlineVariant: Brand.slateHi,
@@ -92,7 +133,7 @@ ThemeData buildTheme() {
     fontWeight: FontWeight.w700,
     fontSize: size,
     height: height,
-    color: Brand.ivory,
+    color: Brand.text,
   );
   TextStyle body(double size, {FontWeight weight = FontWeight.w400}) =>
       TextStyle(
@@ -100,7 +141,7 @@ ThemeData buildTheme() {
         fontWeight: weight,
         fontSize: size,
         height: 1.4,
-        color: Brand.ivory,
+        color: Brand.text,
       );
 
   final text = TextTheme(
@@ -129,14 +170,14 @@ ThemeData buildTheme() {
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: Brand.night,
     fontFamily: 'Roboto',
     textTheme: text,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: Brand.slateHi,
       thickness: 1,
       space: 1,
@@ -150,8 +191,8 @@ ThemeData buildTheme() {
       border: border(Brand.line),
       enabledBorder: border(Brand.line),
       focusedBorder: border(Brand.brass, 1.5),
-      errorBorder: border(Brand.garnetHi),
-      focusedErrorBorder: border(Brand.garnetHi, 1.5),
+      errorBorder: border(Brand.danger),
+      focusedErrorBorder: border(Brand.danger, 1.5),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: Brand.brass,
@@ -171,11 +212,11 @@ ThemeData buildTheme() {
         (s) => s.contains(WidgetState.selected) ? Brand.brassDeep : Brand.line,
       ),
     ),
-    sliderTheme: const SliderThemeData(
+    sliderTheme: SliderThemeData(
       activeTrackColor: Brand.brass,
       inactiveTrackColor: Brand.line,
       thumbColor: Brand.brassHi,
-      overlayColor: Color(0x33D9A441),
+      overlayColor: Brand.brass.withValues(alpha: 0.2),
       trackHeight: 5,
       // Discrete steps are obvious from the value, dots would be noise.
       activeTickMarkColor: Colors.transparent,
@@ -199,7 +240,7 @@ ThemeData buildTheme() {
       contentTextStyle: body(15),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Brand.line),
+        side: BorderSide(color: Brand.line),
       ),
     ),
   );

@@ -70,12 +70,14 @@ class _TableStageState extends State<TableStage> {
             _emblem(layout, motion),
             Positioned.fromRect(
               rect: layout.board,
-              child: BoardView(
-                cards: _view.board,
-                hand: _view.handNumber,
-                cardWidth: layout.boardCardWidth,
-                winning: _c.winningCards,
-                factor: motion.factor,
+              child: RepaintBoundary(
+                child: BoardView(
+                  cards: _view.board,
+                  hand: _view.handNumber,
+                  cardWidth: layout.boardCardWidth,
+                  winning: _c.winningCards,
+                  factor: motion.factor,
+                ),
               ),
             ),
             ..._centre(layout, motion),
@@ -99,9 +101,11 @@ class _TableStageState extends State<TableStage> {
                 duration: glide,
                 curve: Curves.easeInOutCubic,
                 rect: layout.slots[slotOf[seat]!].rect,
-                child: seat == _view.heroSeat
-                    ? _hero(layout, slotOf, motion)
-                    : _opponent(seat, layout, slotOf, motion),
+                child: RepaintBoundary(
+                  child: seat == _view.heroSeat
+                      ? _hero(layout, slotOf, motion)
+                      : _opponent(seat, layout, slotOf, motion),
+                ),
               ),
             if (slotOf[_view.button] case final slot?)
               _At(
@@ -326,9 +330,8 @@ class _TableStageState extends State<TableStage> {
             child: SeatAvatar(
               seat: seat,
               size: 50 * unit,
-              clock: _clockOf(seat),
+              active: _view.toAct == index,
               wins: wins,
-              paused: _view.paused,
               factor: motion.factor,
             ),
           ),
@@ -355,6 +358,13 @@ class _TableStageState extends State<TableStage> {
                 factor: motion.factor,
               ),
             ),
+          // Above the cards, which overlap the avatar.
+          if (_clockOf(seat) case final clock?)
+            Positioned(
+              left: left + 12 * unit,
+              top: 3 * unit,
+              child: TurnRing(clock: clock, size: 50 * unit),
+            ),
           Positioned(
             left: left,
             top: 54 * unit,
@@ -369,7 +379,8 @@ class _TableStageState extends State<TableStage> {
               factor: motion.factor,
             ),
           ),
-          if (tag != null)
+          // It would cover the clock, and the last action no longer matters.
+          if (tag != null && _view.toAct != index)
             Positioned(
               left: left - 3 * unit,
               width: (TableLayout.podWidth + 6) * unit,
@@ -439,12 +450,17 @@ class _TableStageState extends State<TableStage> {
                   child: SeatAvatar(
                     seat: seat,
                     size: 47 * s,
-                    clock: _clockOf(seat),
+                    active: _view.toAct == seat.index,
                     wins: wins,
-                    paused: _view.paused,
                     factor: motion.factor,
                   ),
                 ),
+                if (_clockOf(seat) case final clock?)
+                  Positioned(
+                    left: 1 * s,
+                    top: (plate.height - 47 * s) / 2,
+                    child: TurnRing(clock: clock, size: 47 * s),
+                  ),
               ],
             ),
           ),
@@ -469,15 +485,27 @@ class _TableStageState extends State<TableStage> {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    _view.heroHand,
-                    key: const Key('hero-hand'),
-                    style: Type.number.copyWith(
-                      fontSize: 14 * s,
-                      color: Brand.ivory,
-                      shadows: const [
-                        Shadow(color: Color(0xCC000000), blurRadius: 4),
-                      ],
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8 * s),
+                    // Pale letters need something dark behind them.
+                    decoration: Brand.isDark
+                        ? null
+                        : BoxDecoration(
+                            color: Brand.palette.plate,
+                            borderRadius: BorderRadius.circular(9 * s),
+                          ),
+                    child: Text(
+                      _view.heroHand,
+                      key: const Key('hero-hand'),
+                      style: Type.number.copyWith(
+                        fontSize: 14 * s,
+                        color: Felt.ivory,
+                        shadows: Brand.isDark
+                            ? const [
+                                Shadow(color: Color(0xCC000000), blurRadius: 4),
+                              ]
+                            : null,
+                      ),
                     ),
                   ),
                 ),

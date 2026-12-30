@@ -206,7 +206,7 @@ class _Presets extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       color: on
-                          ? const Color(0xFF26352F)
+                          ? Brand.chosen
                           : state.active
                           ? Brand.slateHi
                           : Brand.slate,
@@ -337,7 +337,7 @@ class _Footer extends StatelessWidget {
               ? Note(
                   problem,
                   icon: Icons.error_outline_rounded,
-                  color: Brand.garnetHi,
+                  color: Brand.danger,
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:signaling_server/signaling_server.dart';
 
 const _usage = '''
-Velvet River matchmaking server.
+War House matchmaking server.
 
   dart run bin/server.dart [--port 9000] [--web ../../build/web]
 

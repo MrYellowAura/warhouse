@@ -3,21 +3,23 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../core/cards.dart';
 import '../../core/hand_evaluator.dart';
+import '../../core/room_rules.dart';
+import '../widgets/controls.dart';
 import '../widgets/layout.dart';
 import '../widgets/playing_card.dart';
 
 /// Best hand first. The leading cards make the hand, the rest are kickers.
 const _rankings = [
-  (HandCategory.royalFlush, 'As Ks Qs Js Ts', 5, 'Ten to ace in one suit'),
-  (HandCategory.straightFlush, '9h 8h 7h 6h 5h', 5, 'Five in a row, one suit'),
-  (HandCategory.fourOfAKind, 'Qc Qd Qh Qs 4d', 4, 'All four of one rank'),
-  (HandCategory.fullHouse, 'Kh Ks Kd 7c 7h', 5, 'Three of a kind and a pair'),
-  (HandCategory.flush, 'Ad Jd 8d 5d 2d', 5, 'Five of one suit'),
-  (HandCategory.straight, '8c 7d 6s 5h 4c', 5, 'Five in a row, any suits'),
-  (HandCategory.threeOfAKind, '9s 9d 9c Kh 3d', 3, 'Three of one rank'),
-  (HandCategory.twoPair, 'Jh Jc 6d 6s Ac', 4, 'Two different pairs'),
-  (HandCategory.pair, 'Th Td As 8c 4h', 2, 'Two of one rank'),
-  (HandCategory.highCard, 'Ah Qd 9s 6c 3h', 1, 'None of the above'),
+  (HandCategory.royalFlush, 'As Ks Qs Js Ts', 'Ten to ace in one suit'),
+  (HandCategory.straightFlush, '9h 8h 7h 6h 5h', 'Five in a row, one suit'),
+  (HandCategory.fourOfAKind, 'Qc Qd Qh Qs 4d', 'All four of one rank'),
+  (HandCategory.fullHouse, 'Kh Ks Kd 7c 7h', 'Three of a kind and a pair'),
+  (HandCategory.flush, 'Ad Jd 8d 5d 2d', 'Five of one suit'),
+  (HandCategory.straight, '8c 7d 6s 5h 4c', 'Five in a row, any suits'),
+  (HandCategory.threeOfAKind, '9s 9d 9c Kh 3d', 'Three of one rank'),
+  (HandCategory.twoPair, 'Jh Jc 6d 6s Ac', 'Two different pairs'),
+  (HandCategory.pair, 'Th Td As 8c 4h', 'Two of one rank'),
+  (HandCategory.highCard, 'Ah Qd 9s 6c 3h', 'None of the above'),
 ];
 
 const _steps = [
@@ -67,8 +69,78 @@ const _terms = [
   ('Fixed limit', 'Bets have a set size, which doubles on the turn.'),
 ];
 
-class HowToPlayScreen extends StatelessWidget {
-  const HowToPlayScreen({super.key});
+const _blackjackSteps = [
+  (
+    'The goal',
+    'Get closer to twenty-one than the dealer without going over. You play '
+        'against the house, never against the cards of others.',
+  ),
+  (
+    'What cards count',
+    'Number cards count what they show, and jacks, queens and kings ten. An '
+        'ace counts eleven, or one when eleven would be too much. A hand '
+        'whose ace still counts eleven is called soft.',
+  ),
+  (
+    'The deal',
+    'Place your bet, and you and the dealer get two cards each. One of the '
+        "dealer's stays face down until you are done.",
+  ),
+  (
+    'Your turn',
+    'Hit to take another card, or stand to keep what you have. Over '
+        'twenty-one your hand is bust and the bet is lost at once.',
+  ),
+  (
+    'Double and split',
+    'On your first two cards you may double the bet for exactly one more '
+        'card. Two cards of the same value can be split into two hands with '
+        'a bet each, up to four hands. Split aces get one card each.',
+  ),
+  (
+    'The dealer',
+    'Then the dealer turns over the hidden card and draws until reaching '
+        'seventeen. If the dealer goes bust, every hand still standing wins.',
+  ),
+  (
+    'Getting paid',
+    'A win pays your bet, and equal totals give it back. An ace with a '
+        'ten-value card is a blackjack and pays 3 to 2.',
+  ),
+  (
+    'Insurance',
+    'When the dealer shows an ace you may bet half as much again that a '
+        'blackjack is coming. If so it pays 2 to 1, otherwise it is lost.',
+  ),
+  (
+    'Duels',
+    'Two players begin with the same chips and face the same dealer. You bet '
+        'in secret and play at the same time. After the last round the one '
+        'with more chips wins. There is no insurance.',
+  ),
+];
+
+class HowToPlayScreen extends StatefulWidget {
+  const HowToPlayScreen({super.key, this.game = GameKind.poker});
+
+  /// The game to begin with.
+  final GameKind game;
+
+  @override
+  State<HowToPlayScreen> createState() => _HowToPlayScreenState();
+}
+
+class _HowToPlayScreenState extends State<HowToPlayScreen> {
+  late GameKind _game = widget.game;
+
+  Widget _stepsPanel(List<(String, String)> steps) => Panel(
+    child: Column(
+      children: [
+        for (final (i, (title, text)) in steps.indexed)
+          _Step(number: i + 1, title: title, text: text),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -76,14 +148,7 @@ class HowToPlayScreen extends StatelessWidget {
     final rules = Column(
       children: [
         const SectionTitle('How a hand works'),
-        Panel(
-          child: Column(
-            children: [
-              for (final (i, (title, text)) in _steps.indexed)
-                _Step(number: i + 1, title: title, text: text),
-            ],
-          ),
-        ),
+        _stepsPanel(_steps),
         const SectionTitle('Words to know'),
         Panel(
           child: Column(
@@ -95,7 +160,7 @@ class HowToPlayScreen extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       text: '$term.  ',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Brand.brassHi,
                       ),
@@ -120,23 +185,38 @@ class HowToPlayScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: Gap.s),
           child: Column(
             children: [
-              for (final (category, cards, made, detail) in _rankings)
+              for (final (category, cards, detail) in _rankings)
                 _Ranking(
                   title: category.label,
                   detail: detail,
                   cards: PlayingCard.parseAll(cards),
-                  made: made,
+                  made: category.cards,
                 ),
             ],
           ),
         ),
       ],
     );
+    final poker = _game == GameKind.poker;
     return PageFrame(
       title: 'How to play',
-      maxWidth: wide ? 1080 : 640,
-      child: wide
-          ? Row(
+      maxWidth: wide && poker ? 1080 : 640,
+      child: Column(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: ChoiceBar(
+              values: GameKind.values,
+              selected: _game,
+              labelOf: (g) => g.title,
+              onChanged: (g) => setState(() => _game = g),
+            ),
+          ),
+          if (!poker) ...[
+            const SectionTitle('How a round works'),
+            _stepsPanel(_blackjackSteps),
+          ] else if (wide)
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: rules),
@@ -144,7 +224,12 @@ class HowToPlayScreen extends StatelessWidget {
                 Expanded(child: hands),
               ],
             )
-          : Column(children: [hands, rules]),
+          else ...[
+            hands,
+            rules,
+          ],
+        ],
+      ),
     );
   }
 }
@@ -168,7 +253,7 @@ class _Step extends StatelessWidget {
             width: 32,
             child: Text(
               '$number',
-              style: Type.number.copyWith(fontSize: 26, color: Brand.brass),
+              style: Type.figure.copyWith(fontSize: 26, color: Brand.brass),
             ),
           ),
           Expanded(
@@ -180,7 +265,7 @@ class _Step extends StatelessWidget {
                 Text(
                   text,
                   style: theme.bodyMedium!.copyWith(
-                    color: const Color(0xFFC3CFCF),
+                    color: Brand.text.withValues(alpha: 0.85),
                   ),
                 ),
               ],

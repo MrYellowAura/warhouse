@@ -78,7 +78,7 @@ class _DrawnChip extends StatelessWidget {
     decoration: ShapeDecoration(
       color: color,
       shape: OvalBorder(
-        side: BorderSide(color: Brand.ivory.withValues(alpha: 0.8), width: 1.5),
+        side: BorderSide(color: Felt.ivory.withValues(alpha: 0.8), width: 1.5),
       ),
     ),
   );

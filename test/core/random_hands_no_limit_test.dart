@@ -1,4 +1,4 @@
-import 'package:velvet_river/core/game_config.dart';
+import 'package:war_house/core/game_config.dart';
 
 import '../support/random_hands.dart';
 

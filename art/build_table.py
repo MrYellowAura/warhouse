@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from vrlib import *
+from whlib import *
 
 # value: label, body, spot, second spot, pattern
 CHIPS = {
@@ -124,19 +124,17 @@ def dealer():
 
 def emblem():
     """One colour, meant to sit on the cloth at low opacity."""
-    dm, m = mark(400, 118, 208, "em", IVORY, IVORY, 3, None)
+    dm, m = mark(400, 118, 208, "em", IVORY, IVORY, 3)
     o = m
-    t, w = lettering("VELVET RIVER", 400, 262, 74, IVORY, 15, 48)
+    t, w = lettering("WAR HOUSE", 400, 262, 74, IVORY, 15, 48)
     o += t
-    # water running off to both sides of the mark
-    for k, (dy, x0, x1) in enumerate(((104, 520, 742), (124, 512, 792), (144, 520, 742))):
-        pts = [(x0 + (x1 - x0) * i / 80, dy + 7 * math.sin(i / 80 * math.pi * 5 + k) * (1 - i / 80) ** .7) for i in range(81)]
-        ln = "M" + "L".join("%.1f %.1f" % p for p in pts)
-        g = S(ln, IVORY, 4.6 - 1.2 * (k != 1))
-        o += g + '<g transform="translate(800 0) scale(-1 1)">%s</g>' % g
-    o += P(COND.text("TEXAS HOLD'EM", 400, 385, 27, "middle", 11), IVORY)
+    # crossed swords, taken apart, to both sides of the mark
+    sw = P("M522 118L548 113.500H716V122.500H548Z", IVORY) + P("M716 98H724V138H716Z", IVORY) + P("M724 114H752V122H724Z", IVORY)
+    sw += '<circle cx="758" cy="118" r="7.500" fill="%s"/>' % IVORY
+    o += sw + '<g transform="translate(800 0) scale(-1 1)">%s</g>' % sw
+    o += P(COND.text("POKER & BLACKJACK", 400, 385, 27, "middle", 8), IVORY)
     for sd in (-1, 1):
-        o += S("M%g 375.500H%g" % (400 + sd * 190, 400 + sd * (w / 2)), IVORY, 2.4) + suit("d", 400 + sd * 172, 375.5, 13, IVORY)
+        o += S("M%g 375.500H%g" % (400 + sd * 222, 400 + sd * (w / 2)), IVORY, 2.4) + suit("d", 400 + sd * 206, 375.5, 13, IVORY)
     return svg(800, 400, o, dm)
 
 

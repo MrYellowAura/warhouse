@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import '../core/bots/bot_profile.dart';
+import '../core/blackjack/duel_config.dart';
 import '../core/game_config.dart';
+import '../core/room_rules.dart';
 import 'store.dart';
 
 /// A single player game ready to start: the rules and who to play against.
@@ -67,10 +69,22 @@ class SetupStore {
     'bots': value.bots,
   });
 
-  ({GameConfig config, String roomName, bool lan, bool internet}) get hosting {
+  /// Where the rules of each game are kept.
+  static String _rulesKey(GameKind game) => switch (game) {
+    GameKind.poker => 'config',
+    GameKind.blackjack => 'duel',
+  };
+
+  ({RoomRules rules, String roomName, bool lan, bool internet}) hosting(
+    GameKind game,
+  ) {
     final j = _store.read(_host);
+    final rules = j.child(_rulesKey(game)).map;
     return (
-      config: GameConfig.fromJson(j.child('config').map),
+      rules: switch (game) {
+        GameKind.poker => GameConfig.fromJson(rules),
+        GameKind.blackjack => DuelConfig.fromJson(rules),
+      },
       roomName: j.text('roomName'),
       lan: j.flag('lan', fallback: true),
       internet: j.flag('internet', fallback: true),
@@ -78,12 +92,14 @@ class SetupStore {
   }
 
   void saveHosting({
-    required GameConfig config,
+    required RoomRules rules,
     required String roomName,
     required bool lan,
     required bool internet,
   }) => _store.write(_host, {
-    'config': config.toJson(),
+    // The rules of the other games stay as they are.
+    ..._store.read(_host).map,
+    _rulesKey(rules.game): rules.toJson(),
     'roomName': roomName,
     'lan': lan,
     'internet': internet,

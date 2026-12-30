@@ -1,19 +1,22 @@
 import 'cards.dart';
 
 enum HandCategory {
-  highCard('High card'),
-  pair('Pair'),
-  twoPair('Two pair'),
-  threeOfAKind('Three of a kind'),
-  straight('Straight'),
-  flush('Flush'),
-  fullHouse('Full house'),
-  fourOfAKind('Four of a kind'),
-  straightFlush('Straight flush'),
-  royalFlush('Royal flush');
+  highCard('High card', 1),
+  pair('Pair', 2),
+  twoPair('Two pair', 4),
+  threeOfAKind('Three of a kind', 3),
+  straight('Straight', 5),
+  flush('Flush', 5),
+  fullHouse('Full house', 5),
+  fourOfAKind('Four of a kind', 4),
+  straightFlush('Straight flush', 5),
+  royalFlush('Royal flush', 5);
 
-  const HandCategory(this.label);
+  const HandCategory(this.label, this.cards);
   final String label;
+
+  /// How many cards it takes. The rest of the five are kickers.
+  final int cards;
 }
 
 /// The best five-card hand that can be made from a set of cards.
@@ -26,6 +29,11 @@ class HandRank implements Comparable<HandRank> {
   /// The five cards that make the hand, most significant first. Shorter when
   /// fewer than five cards were evaluated.
   final List<PlayingCard> best;
+
+  /// Only the cards that give the hand its name: two for a pair, four for two
+  /// pair, one for a high card. Kickers, which merely fill the hand up to five
+  /// cards, are left out.
+  List<PlayingCard> get made => best.take(category.cards).toList();
 
   HandCategory get category =>
       HandCategory.values[HandEvaluator.categoryOf(score)];

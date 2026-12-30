@@ -97,14 +97,13 @@ image(A / "table/felt.webp", 512, 512, False)
 image(A / "table/rail.webp", 512, 512, False)
 image(A / "table/emblem.webp", 800, 400, True)
 image(A / "table/dealer.webp", 128, 128, True)
-image(A / "brand/mark.webp", 512, 512, True)
-image(A / "brand/wordmark.webp", 1400, 420, True)
-image(A / "ui/home_portrait.webp", 1080, 1920, False)
-image(A / "ui/home_landscape.webp", 1920, 1080, False)
-image(A / "ui/mode_single.webp", 800, 600, False)
-image(A / "ui/mode_multi.webp", 800, 600, False)
-image(A / "ui/trophy.webp", 512, 512, True)
-image(A / "ui/empty_lan.webp", 512, 512, True)
+image(A / "brand/mark.webp", 384, 384, True)
+image(A / "brand/wordmark.webp", 1120, 336, True)
+image(A / "brand/wordmark_light.webp", 1120, 336, True)
+for n in ("single", "multi", "blackjack"):
+    image(A / ("ui/mode_%s.webp" % n), 640, 480, False)
+image(A / "ui/trophy.webp", 384, 384, True)
+image(A / "ui/empty_lan.webp", 384, 384, True)
 # sound
 for n in "deal flip check bet collect fold turn tick win lose tap allin join leave emote".split():
     audio(n, .04, 2.6, 1)
@@ -139,6 +138,8 @@ for s in ("", "@2x", "@3x"):
 for n in (192, 512):
     image(ROOT / ("web/icons/Icon-%d.png" % n), n, n)
     image(ROOT / ("web/icons/Icon-maskable-%d.png" % n), n, n, False)
+for n in (16, 24, 32, 48, 64, 128, 256, 512):
+    image(ROOT / ("linux/icons/hicolor/%dx%d/apps/com.warhouse.app.png" % (n, n)), n, n, True)
 image(ROOT / "web/favicon.png", 48, 48)
 image(ROOT / "art/store/feature_graphic.png", 1024, 500, "none")
 image(ROOT / "art/store/icon_512.png", 512, 512, "none")

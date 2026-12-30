@@ -1,17 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/app/services.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/cards.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/game/table_host.dart';
-import 'package:velvet_river/ui/screens/about_screen.dart';
-import 'package:velvet_river/ui/screens/host_screen.dart';
-import 'package:velvet_river/ui/screens/how_to_play_screen.dart';
-import 'package:velvet_river/ui/screens/profile_screen.dart';
-import 'package:velvet_river/ui/screens/settings_screen.dart';
-import 'package:velvet_river/ui/screens/single_player_screen.dart';
-import 'package:velvet_river/ui/screens/stats_screen.dart';
+import 'package:war_house/app/services.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/cards.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/room_rules.dart';
+import 'package:war_house/game/table_host.dart';
+import 'package:war_house/ui/screens/about_screen.dart';
+import 'package:war_house/ui/screens/games_screen.dart';
+import 'package:war_house/ui/screens/host_screen.dart';
+import 'package:war_house/ui/screens/how_to_play_screen.dart';
+import 'package:war_house/ui/screens/profile_screen.dart';
+import 'package:war_house/ui/screens/settings_screen.dart';
+import 'package:war_house/ui/screens/single_player_screen.dart';
+import 'package:war_house/ui/screens/stats_screen.dart';
 
 import '../support/app_harness.dart';
 import '../support/host_game.dart';
@@ -34,7 +36,10 @@ void main() {
 
   final screens = <String, Widget>{
     'single player': const SinglePlayerScreen(),
-    'host': const HostScreen(),
+    'games alone': const GamesScreen.single(),
+    'games together': const GamesScreen.multiplayer(),
+    'host poker': const HostScreen(game: GameKind.poker),
+    'host blackjack': const HostScreen(game: GameKind.blackjack),
     'profile': const ProfileScreen(),
     'settings': const SettingsScreen(),
     'statistics': const StatsScreen(),

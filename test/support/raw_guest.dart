@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/net/peer_link.dart';
-import 'package:velvet_river/net/protocol.dart';
-import 'package:velvet_river/net/room_server.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/net/peer_link.dart';
+import 'package:war_house/net/protocol.dart';
+import 'package:war_house/net/room_server.dart';
 
 /// Time for messages over in-memory links to arrive and be answered.
 Future<void> settle([int milliseconds = 20]) =>

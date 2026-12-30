@@ -1,0 +1,46 @@
+# Puts the web version on GitHub Pages after every push to main. Free.
+# Once, in the repository: Settings > Pages > Source > GitHub Actions.
+name: Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.6
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: ~/flutter
+          key: flutter-${{ env.FLUTTER_VERSION }}
+      - name: Install Flutter
+        run: |
+          [ -d ~/flutter ] || git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter ~/flutter
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: tool/web/build.sh
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: releases/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

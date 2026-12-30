@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/cards.dart';
-import 'package:velvet_river/core/hand_evaluator.dart';
+import 'package:war_house/core/cards.dart';
+import 'package:war_house/core/hand_evaluator.dart';
 
 HandRank rankOf(String cards) =>
     HandEvaluator.evaluate(PlayingCard.parseAll(cards));
@@ -223,5 +223,24 @@ void main() {
     test('the order of the cards does not matter', () {
       ties('ac 2d 3h 4s 5c 9d 9h', '9h 5c 3h ac 4s 9d 2d');
     });
+  });
+
+  group('the cards that make the hand, without kickers', () {
+    for (final (cards, made) in [
+      ('Ah Qd 9s 6c 3h 2d 4s', 'Ah'),
+      ('Th Td As 8c 4h 2d 6s', 'Td Th'),
+      ('Jh Jc 6d 6s Ac 2d 3s', 'Jh Jc 6d 6s'),
+      ('Jh Jc 6d 6s 2c 2d As', 'Jh Jc 6d 6s'),
+      ('9s 9d 9c Kh 3d 2s 5h', '9s 9d 9c'),
+      ('Qc Qd Qh Qs 4d Ah 2s', 'Qc Qd Qh Qs'),
+      ('8c 7d 6s 5h 4c Ad Kd', '8c 7d 6s 5h 4c'),
+      ('Ad Jd 8d 5d 2d Ks Kc', 'Ad Jd 8d 5d 2d'),
+      ('Kh Ks Kd 7c 7h As Qd', 'Kh Ks Kd 7c 7h'),
+    ]) {
+      test(cards, () {
+        final rank = HandEvaluator.evaluate(PlayingCard.parseAll(cards));
+        expect(rank.made.toSet(), PlayingCard.parseAll(made).toSet());
+      });
+    }
   });
 }

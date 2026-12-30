@@ -2,18 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/game/table_session.dart';
-import 'package:velvet_river/net/peer_link.dart';
-import 'package:velvet_river/net/room.dart';
-import 'package:velvet_river/net/room_client.dart';
-import 'package:velvet_river/net/room_server.dart';
-import 'package:velvet_river/ui/screens/home_screen.dart';
-import 'package:velvet_river/ui/screens/lobby_screen.dart';
-import 'package:velvet_river/ui/table/table_screen.dart';
+import 'package:war_house/core/room_rules.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/game/table_session.dart';
+import 'package:war_house/net/peer_link.dart';
+import 'package:war_house/net/room.dart';
+import 'package:war_house/net/room_client.dart';
+import 'package:war_house/net/room_server.dart';
+import 'package:war_house/ui/screens/home_screen.dart';
+import 'package:war_house/ui/screens/lobby_screen.dart';
+import 'package:war_house/ui/table/table_screen.dart';
 
 import '../support/app_harness.dart';
 import '../support/host_game.dart';
@@ -37,7 +38,7 @@ class _StillRoom implements HostedRoom {
   @override
   Stream<LobbyState> get changes => const Stream.empty();
   @override
-  void setConfig(GameConfig config) {}
+  void setConfig(RoomRules config) {}
   @override
   void addBot(BotProfile bot) {}
   @override
@@ -186,13 +187,13 @@ void main() {
       await tapOn(tester, control('Change'));
       await tapOn(tester, control('Pot limit'));
       await tapOn(tester, control('Save'));
-      expect(server.lobby.config.limit, BettingLimit.potLimit);
+      expect((server.lobby.config as GameConfig).limit, BettingLimit.potLimit);
       expect(guest.raw.last, contains('potLimit'));
 
       await tapOn(tester, control('Change'));
       await tapOn(tester, control('No limit'));
       await tapOn(tester, control('Cancel'));
-      expect(server.lobby.config.limit, BettingLimit.potLimit);
+      expect((server.lobby.config as GameConfig).limit, BettingLimit.potLimit);
       await closeApp(tester);
     });
 
@@ -249,7 +250,7 @@ void main() {
 
     testWidgets('goes to the table when the host starts', (tester) async {
       final (server, _) = await join(tester);
-      final host = server.startGame();
+      final host = server.startGame() as TableSession;
       await settleFrames(tester);
       expect(find.byType(TableScreen), findsOneWidget);
 

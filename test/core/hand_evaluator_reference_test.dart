@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/cards.dart';
-import 'package:velvet_river/core/hand_evaluator.dart';
+import 'package:war_house/core/cards.dart';
+import 'package:war_house/core/hand_evaluator.dart';
 
 import '../support/reference_evaluator.dart';
 

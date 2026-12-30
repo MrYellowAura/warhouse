@@ -6,9 +6,11 @@ import 'package:provider/provider.dart';
 
 import '../../app/motion.dart';
 import '../../app/theme.dart';
+import '../../core/room_rules.dart';
 import '../../net/multiplayer.dart';
 import '../../services/profile.dart';
 import '../../services/settings.dart';
+import '../games.dart';
 import '../widgets/asset_image.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
@@ -19,7 +21,11 @@ import 'lobby_screen.dart';
 
 /// Host a game, or find one to join.
 class MultiplayerScreen extends StatefulWidget {
-  const MultiplayerScreen({super.key, this.joinCode});
+  const MultiplayerScreen({super.key, this.game, this.joinCode});
+
+  /// The game to host. Without one this is only for joining, which works for
+  /// every game.
+  final GameKind? game;
 
   /// Fills in the room code, from an invitation link.
   final String? joinCode;
@@ -87,7 +93,7 @@ class _MultiplayerScreenState extends State<MultiplayerScreen> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final lan = Multiplayer.lanSupported;
-    final host = _HostCard(onTap: () => context.push(const HostScreen()));
+    final game = widget.game;
     final code = _CodePanel(
       controller: _code,
       busy: _joining == 'code',
@@ -107,8 +113,13 @@ class _MultiplayerScreenState extends State<MultiplayerScreen> {
     );
     final left = Column(
       children: [
-        const SectionTitle('Host'),
-        host,
+        if (game != null) ...[
+          const SizedBox(height: Gap.s),
+          _HostCard(
+            game: GameUi.of(game),
+            onTap: () => context.push(HostScreen(game: game)),
+          ),
+        ],
         const SectionTitle('Join with a room code'),
         code,
         if (!lan)
@@ -121,7 +132,7 @@ class _MultiplayerScreenState extends State<MultiplayerScreen> {
       ],
     );
     return PageFrame(
-      title: 'Multiplayer',
+      title: game?.title ?? 'Join a game',
       maxWidth: wide && lan ? 1000 : 600,
       child: !lan
           ? left
@@ -140,7 +151,8 @@ class _MultiplayerScreenState extends State<MultiplayerScreen> {
 }
 
 class _HostCard extends StatelessWidget {
-  const _HostCard({required this.onTap});
+  const _HostCard({required this.game, required this.onTap});
+  final GameUi game;
   final VoidCallback onTap;
 
   @override
@@ -149,7 +161,7 @@ class _HostCard extends StatelessWidget {
     return Pressable(
       key: const Key('host-game'),
       onTap: onTap,
-      label: 'Host a game. Set the rules and invite your friends.',
+      label: 'Host a game',
       focusRadius: 18,
       builder: (context, state) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -161,38 +173,34 @@ class _HostCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: Brand.brassGradient,
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 30,
-                color: Brand.onBrass,
-              ),
-            ),
+            _GamePicture(game, width: 84),
             const SizedBox(width: Gap.l),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Host a game', style: text.titleLarge),
-                  Text(
-                    'Set the rules and invite your friends',
-                    style: text.bodySmall!.copyWith(fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: Brand.brass),
+            Expanded(child: Text('Host a game', style: text.titleLarge)),
+            Icon(Icons.add_circle_rounded, size: 34, color: Brand.brass),
           ],
         ),
       ),
     );
   }
+}
+
+/// A game's poster, small.
+class _GamePicture extends StatelessWidget {
+  const _GamePicture(this.game, {required this.width});
+  final GameUi game;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: AssetPicture(
+      game.picture,
+      width: width,
+      height: width * 0.75,
+      fit: BoxFit.cover,
+      decodeWidth: 240,
+    ),
+  );
 }
 
 class _CodePanel extends StatelessWidget {
@@ -228,7 +236,7 @@ class _CodePanel extends StatelessWidget {
                   LengthLimitingTextInputFormatter(16),
                   const _UpperCase(),
                 ],
-                style: Type.number.copyWith(fontSize: 28, letterSpacing: 5),
+                style: Type.figure.copyWith(fontSize: 28, letterSpacing: 5),
                 decoration: const InputDecoration(hintText: 'CODE'),
                 onSubmitted: ready ? (_) => onJoin() : null,
               ),
@@ -357,7 +365,7 @@ class _NearbyGamesState extends State<_NearbyGames> {
       return Panel(
         child: Row(
           children: [
-            const AssetPicture(
+            AssetPicture(
               'assets/ui/empty_lan.webp',
               width: 84,
               height: 84,
@@ -405,7 +413,7 @@ class _NearbyGamesState extends State<_NearbyGames> {
       padding: const EdgeInsets.all(Gap.m),
       child: Row(
         children: [
-          const Icon(Icons.wifi_rounded, color: Brand.brass),
+          _GamePicture(GameUi.of(game.game), width: 60),
           const SizedBox(width: Gap.m),
           Expanded(
             child: Column(

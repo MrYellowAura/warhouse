@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_webrtc/flutter_webrtc.dart';
-
 import 'peer_link.dart';
 import 'room.dart';
 import 'room_server.dart';
+import 'rtc.dart';
 import 'signaling_client.dart';
 
 /// Internet play: devices are introduced through a [SignalingClient] and then
@@ -15,20 +14,12 @@ import 'signaling_client.dart';
 /// home networks. Some mobile and company networks need a TURN relay as well,
 /// which has to be your own: set TURN_URL, TURN_USER and TURN_PASSWORD with
 /// `--dart-define`.
-const _turnUrl = String.fromEnvironment('TURN_URL');
-const _rtcConfiguration = <String, dynamic>{
-  'iceServers': [
-    {
-      'urls': ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'],
-    },
-    if (_turnUrl != '')
-      {
-        'urls': _turnUrl,
-        'username': String.fromEnvironment('TURN_USER'),
-        'credential': String.fromEnvironment('TURN_PASSWORD'),
-      },
-  ],
-};
+const _rtcServers = RtcServers(
+  stun: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'],
+  turn: String.fromEnvironment('TURN_URL'),
+  turnUser: String.fromEnvironment('TURN_USER'),
+  turnPassword: String.fromEnvironment('TURN_PASSWORD'),
+);
 
 /// Room codes leave out characters that are easy to confuse: 0 O 1 I L.
 const _codeLetters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -50,7 +41,7 @@ String? normaliseRoomCode(String text) {
   return valid ? code : null;
 }
 
-String _hostId(String code) => 'velvet-river-${code.toLowerCase()}';
+String _hostId(String code) => 'war-house-${code.toLowerCase()}';
 
 /// One WebRTC connection with its data channel, on either side.
 ///
@@ -65,36 +56,33 @@ class _RtcLink extends BasePeerLink {
     void Function(String type, Map<String, Object?> payload) signal, {
     required String id,
   }) async {
-    final connection = await createPeerConnection(_rtcConfiguration);
+    final connection = await RtcConnection.create(_rtcServers);
     final link = _RtcLink._(connection, signal, id);
     connection
-      ..onIceCandidate = (c) {
-        final text = c.candidate;
-        if (text == null || text.isEmpty) return;
+      ..onCandidate = (c) {
         link._send('CANDIDATE', {
           'candidate': {
-            'candidate': text,
-            'sdpMid': c.sdpMid,
-            'sdpMLineIndex': c.sdpMLineIndex,
+            'candidate': c.candidate,
+            'sdpMid': c.mid,
+            'sdpMLineIndex': c.line,
           },
         });
       }
-      ..onConnectionState = (state) {
-        if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-            state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
-          link.close();
-        }
+      ..onOpen = () {
+        link._isOpen = true;
+        if (!link._opened.isCompleted) link._opened.complete();
       }
-      ..onDataChannel = link._useChannel;
+      ..onClosed = link.close
+      ..onMessage = link.receive;
     return link;
   }
 
-  final RTCPeerConnection _connection;
+  final RtcConnection _connection;
   final void Function(String type, Map<String, Object?> payload) _signal;
   final String _id;
   final _opened = Completer<void>();
-  final List<RTCIceCandidate> _early = [];
-  RTCDataChannel? _channel;
+  final List<RtcCandidate> _early = [];
+  bool _isOpen = false;
   bool _described = false;
 
   /// Completes when messages can flow. Never completes if the link fails, see
@@ -104,32 +92,10 @@ class _RtcLink extends BasePeerLink {
   void _send(String type, Map<String, Object?> payload) =>
       _signal(type, {...payload, 'type': 'data', 'connectionId': _id});
 
-  void _useChannel(RTCDataChannel channel) {
-    if (_channel != null) return;
-    _channel = channel
-      ..onMessage = (m) {
-        if (!m.isBinary) receive(m.text);
-      }
-      ..onDataChannelState = _channelState;
-    _channelState(channel.state);
-  }
-
-  void _channelState(RTCDataChannelState? state) {
-    if (state == RTCDataChannelState.RTCDataChannelOpen) {
-      if (!_opened.isCompleted) _opened.complete();
-    } else if (state == RTCDataChannelState.RTCDataChannelClosed) {
-      close();
-    }
-  }
-
   Future<void> sendOffer() async {
-    _useChannel(
-      await _connection.createDataChannel('table', RTCDataChannelInit()),
-    );
-    final offer = await _connection.createOffer();
-    await _connection.setLocalDescription(offer);
+    final sdp = await _connection.offer('table');
     _send('OFFER', {
-      'sdp': {'type': 'offer', 'sdp': offer.sdp},
+      'sdp': {'type': 'offer', 'sdp': sdp},
       'label': _id,
       'reliable': true,
       'serialization': 'raw',
@@ -138,28 +104,23 @@ class _RtcLink extends BasePeerLink {
 
   /// Accepts the payload of an `OFFER` and answers it.
   Future<void> acceptOffer(Map<String, Object?> payload) async {
-    await _accept(_description(payload, 'offer'));
-    final answer = await _connection.createAnswer();
-    await _connection.setLocalDescription(answer);
+    final sdp = await _connection.answer(_sdp(payload));
     _send('ANSWER', {
-      'sdp': {'type': 'answer', 'sdp': answer.sdp},
+      'sdp': {'type': 'answer', 'sdp': sdp},
     });
+    await _addEarly();
   }
 
   /// Accepts the payload of an `ANSWER`.
-  Future<void> acceptAnswer(Map<String, Object?> payload) =>
-      _accept(_description(payload, 'answer'));
+  Future<void> acceptAnswer(Map<String, Object?> payload) async {
+    await _connection.acceptAnswer(_sdp(payload));
+    await _addEarly();
+  }
 
-  static RTCSessionDescription _description(
-    Map<String, Object?> payload,
-    String type,
-  ) => RTCSessionDescription(
-    (payload['sdp']! as Map<String, Object?>)['sdp']! as String,
-    type,
-  );
+  static String _sdp(Map<String, Object?> payload) =>
+      (payload['sdp']! as Map<String, Object?>)['sdp']! as String;
 
-  Future<void> _accept(RTCSessionDescription description) async {
-    await _connection.setRemoteDescription(description);
+  Future<void> _addEarly() async {
     _described = true;
     for (final c in _early) {
       await _connection.addCandidate(c);
@@ -169,10 +130,13 @@ class _RtcLink extends BasePeerLink {
 
   Future<void> addCandidate(Map<String, Object?> payload) async {
     final json = payload['candidate']! as Map<String, Object?>;
-    final candidate = RTCIceCandidate(
-      json['candidate'] as String?,
-      json['sdpMid'] as String?,
-      json['sdpMLineIndex'] as int?,
+    final text = json['candidate'] as String? ?? '';
+    // An empty one only says that there are no more.
+    if (text.isEmpty) return;
+    final candidate = (
+      candidate: text,
+      mid: json['sdpMid'] as String? ?? '0',
+      line: json['sdpMLineIndex'] as int? ?? 0,
     );
     // Candidates can overtake the description they belong to.
     if (!_described) {
@@ -184,11 +148,8 @@ class _RtcLink extends BasePeerLink {
 
   @override
   void send(String message) {
-    final channel = _channel;
-    if (isClosed || channel?.state != RTCDataChannelState.RTCDataChannelOpen) {
-      return;
-    }
-    channel!.send(RTCDataChannelMessage(message)).catchError((_) => close());
+    if (isClosed || !_isOpen) return;
+    _connection.send(message).catchError((_) => close());
   }
 
   @override
@@ -196,9 +157,7 @@ class _RtcLink extends BasePeerLink {
     if (isClosed) return;
     markClosed();
     try {
-      await _channel?.close();
       await _connection.close();
-      await _connection.dispose();
     } catch (_) {
       // Already gone.
     }
@@ -339,7 +298,7 @@ Future<PeerLink> dialOnline(String code, String signalingUrl) async {
   try {
     signaling = await SignalingClient.connect(
       url: signalingUrl,
-      id: 'velvet-river-guest-${_randomText(16).toLowerCase()}',
+      id: 'war-house-guest-${_randomText(16).toLowerCase()}',
       token: _randomText(16),
     );
   } on SignalingException {

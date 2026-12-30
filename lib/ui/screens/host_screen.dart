@@ -4,15 +4,15 @@ import 'package:provider/provider.dart';
 
 import '../../app/motion.dart';
 import '../../app/theme.dart';
-import '../../core/game_config.dart';
+import '../../core/room_rules.dart';
 import '../../net/multiplayer.dart';
 import '../../services/game_setup.dart';
 import '../../services/profile.dart';
 import '../../services/settings.dart';
+import '../games.dart';
 import '../widgets/buttons.dart';
 import '../widgets/controls.dart';
 import '../widgets/dialogs.dart';
-import '../widgets/game_config_editor.dart';
 import '../widgets/layout.dart';
 import 'lobby_screen.dart';
 
@@ -20,7 +20,8 @@ const _maxRoomName = 28;
 
 /// Sets up a room before opening it.
 class HostScreen extends StatefulWidget {
-  const HostScreen({super.key});
+  const HostScreen({super.key, required this.game});
+  final GameKind game;
 
   @override
   State<HostScreen> createState() => _HostScreenState();
@@ -28,7 +29,8 @@ class HostScreen extends StatefulWidget {
 
 class _HostScreenState extends State<HostScreen> {
   late final TextEditingController _name;
-  late GameConfig _config;
+  late RoomRules _config;
+  late final _ui = GameUi.of(widget.game);
   late bool _lan;
   late bool _internet;
   bool _opening = false;
@@ -36,9 +38,9 @@ class _HostScreenState extends State<HostScreen> {
   @override
   void initState() {
     super.initState();
-    final last = context.read<SetupStore>().hosting;
+    final last = context.read<SetupStore>().hosting(widget.game);
     final owner = context.read<Profile>().name;
-    _config = last.config;
+    _config = last.rules;
     _lan = Multiplayer.lanSupported && last.lan;
     _internet = !Multiplayer.lanSupported || last.internet;
     _name = TextEditingController(
@@ -63,7 +65,7 @@ class _HostScreenState extends State<HostScreen> {
   Future<void> _open() async {
     setState(() => _opening = true);
     context.read<SetupStore>().saveHosting(
-      config: _config,
+      rules: _config,
       roomName: _name.text.trim(),
       lan: _lan,
       internet: _internet,
@@ -100,14 +102,14 @@ class _HostScreenState extends State<HostScreen> {
   Widget build(BuildContext context) {
     final problem = _problem;
     return PageFrame(
-      title: 'Host a game',
+      title: 'Host ${widget.game.title.toLowerCase()}',
       maxWidth: 640,
       footer: Row(
         children: [
           Expanded(
             child: problem == null
                 ? Text(
-                    _config.summary,
+                    _ui.summary(_config),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
@@ -115,7 +117,7 @@ class _HostScreenState extends State<HostScreen> {
                 : Note(
                     problem,
                     icon: Icons.error_outline_rounded,
-                    color: Brand.garnetHi,
+                    color: Brand.danger,
                   ),
           ),
           const SizedBox(width: Gap.m),
@@ -168,13 +170,7 @@ class _HostScreenState extends State<HostScreen> {
             ),
           ),
           const SectionTitle('Rules'),
-          Panel(
-            child: GameConfigEditor(
-              config: _config,
-              showSeats: true,
-              onChanged: (c) => setState(() => _config = c),
-            ),
-          ),
+          Panel(child: _ui.editor(_config, (c) => setState(() => _config = c))),
         ],
       ),
     );

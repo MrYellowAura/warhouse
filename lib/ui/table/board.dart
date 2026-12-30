@@ -82,7 +82,7 @@ class _BoardViewState extends State<BoardView> {
                         borderRadius: BorderRadius.circular(w * 0.09),
                         color: Colors.black.withValues(alpha: 0.10),
                         border: Border.all(
-                          color: Brand.ivory.withValues(alpha: 0.10),
+                          color: Felt.ivory.withValues(alpha: 0.10),
                         ),
                       ),
                     ),
@@ -243,7 +243,7 @@ class PotView extends StatelessWidget {
               side.isEmpty ? 'Pot ' : 'Pots ',
               style: Type.number.copyWith(
                 fontSize: 13 * scale,
-                color: Brand.ivory.withValues(alpha: 0.75),
+                color: Felt.ivory.withValues(alpha: 0.75),
               ),
             ),
             if (side.isEmpty)
@@ -317,10 +317,12 @@ class WinBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(horizontal: 16 * scale, vertical: 5 * scale),
     decoration: BoxDecoration(
-      color: const Color(0xF20B1418),
+      color: Brand.palette.plate,
       borderRadius: BorderRadius.circular(12 * scale),
-      border: Border.all(color: Brand.brass, width: 1.2),
-      boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14)],
+      border: Border.all(color: Felt.brass, width: 1.2),
+      boxShadow: softShadow(
+        const BoxShadow(color: Color(0x80000000), blurRadius: 14),
+      ),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -330,7 +332,7 @@ class WinBanner extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Type.number.copyWith(
             fontSize: 16 * scale,
-            color: Brand.brassHi,
+            color: Felt.brassHi,
           ),
         ),
         if (detail.isNotEmpty)

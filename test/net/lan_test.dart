@@ -2,14 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/game/table_host.dart';
-import 'package:velvet_river/game/table_session.dart';
-import 'package:velvet_river/net/lan_io.dart';
-import 'package:velvet_river/net/room.dart';
-import 'package:velvet_river/net/room_client.dart';
-import 'package:velvet_river/net/room_server.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/game/table_host.dart';
+import 'package:war_house/game/table_session.dart';
+import 'package:war_house/net/lan_io.dart';
+import 'package:war_house/net/protocol.dart';
+import 'package:war_house/net/room.dart';
+import 'package:war_house/net/room_client.dart';
+import 'package:war_house/net/room_server.dart';
 
 import '../support/host_game.dart';
 import '../support/raw_guest.dart';
@@ -70,9 +71,12 @@ void main() {
   test('three devices play a game, then the host closes', () async {
     final ann = await join('Ann');
     final bob = await join('Bob');
-    final host = server.startGame();
+    final host = server.startGame() as TableSession;
     autoPlay(host);
-    final sessions = [await ann.gameStarted, await bob.gameStarted];
+    final sessions = [
+      await ann.gameStarted as TableSession,
+      await bob.gameStarted as TableSession,
+    ];
     sessions.forEach(autoPlay);
     while (host.view.handNumber < 5) {
       await settle(10);
@@ -97,7 +101,8 @@ void main() {
     expect(info, startsWith('200 '));
     final json = jsonDecode(info.substring(4)) as Map<String, Object?>;
     expect(json, {
-      'v': 1,
+      'v': Protocol.version,
+      'game': 'poker',
       'room': server.lobby.roomName,
       'host': 'Player me',
       'port': port,
@@ -129,7 +134,7 @@ void main() {
       ..add(
         jsonEncode({
           'k': 'hello',
-          'v': 1,
+          'v': Protocol.version,
           'key': keyOf('Ann'),
           'name': 'Ann',
           'avatar': 'frog',
@@ -226,14 +231,14 @@ void main() {
       ..add(
         jsonEncode({
           'k': 'hello',
-          'v': 1,
+          'v': Protocol.version,
           'key': keyOf('Eve'),
           'name': 'Eve',
           'avatar': 'frog',
         }),
       );
     await settle(50);
-    final host = server.startGame();
+    final host = server.startGame() as TableSession;
     await settle(100);
     expect(host.view.phase, HandPhase.betting);
     final seats = [

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Velvet River</string>
+	<string>War House</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Velvet River</string>
+	<string>War House</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,11 +27,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Velvet River does not use the camera. The library that connects players mentions it, so iOS requires this text.</string>
+	<string>War House does not use the camera. The library that connects players mentions it, so iOS requires this text.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Velvet River looks for poker games on your Wi-Fi, so friends nearby can play together.</string>
+	<string>War House looks for poker games on your Wi-Fi, so friends nearby can play together.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Velvet River does not use the microphone. The library that connects players mentions it, so iOS requires this text.</string>
+	<string>War House does not use the microphone. The library that connects players mentions it, so iOS requires this text.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

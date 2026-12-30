@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/core/table_event.dart';
-import 'package:velvet_river/game/table_host.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/core/table_event.dart';
+import 'package:war_house/game/table_host.dart';
 
 import '../support/host_game.dart';
 
@@ -203,7 +203,7 @@ void main() {
   });
 
   group('bots', () {
-    hostTest('take their time and never show a clock', (create) async {
+    hostTest('take their time while their clock runs', (create) async {
       final game = create(people: 1);
       game.host.addBot(BotProfile.byId('olive')!);
       await game.deal();
@@ -212,7 +212,9 @@ void main() {
       var ticks = 0;
       for (var i = 0; i < 5000 && turns.length < 20; i++) {
         if (game.turn == 'olive') {
-          expect(game.view.turnMillisTotal, 0);
+          final total = game.host.config.turnSeconds * 1000;
+          expect(game.view.turnMillisTotal, total);
+          expect(game.view.turnMillisLeft, closeTo(total - ticks * 100, 200));
           ticks++;
         } else {
           if (ticks > 0) turns.add(ticks);

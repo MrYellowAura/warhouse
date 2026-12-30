@@ -8,10 +8,10 @@ import 'services/store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  registerFontLicenses();
+  registerLicenses();
   final services = AppServices(await Store.open());
   services.audio.start();
-  runApp(VelvetRiverApp(services: services, joinCode: _joinCodeFromLink()));
+  runApp(WarHouseApp(services: services, joinCode: _joinCodeFromLink()));
 }
 
 /// The code in `https://.../?join=CODE`, when the web app was opened that way.

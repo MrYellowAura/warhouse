@@ -10,12 +10,13 @@ import '../table/table_screen.dart';
 import '../widgets/asset_image.dart';
 import '../widgets/buttons.dart';
 import '../widgets/game_config_editor.dart';
+import '../widgets/home_scene.dart';
+import '../widgets/poster_card.dart';
 import '../widgets/pressable.dart';
+import 'games_screen.dart';
 import 'how_to_play_screen.dart';
-import 'multiplayer_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
-import 'single_player_screen.dart';
 import 'stats_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -30,21 +31,7 @@ class HomeScreen extends StatelessWidget {
           return Stack(
             fit: StackFit.expand,
             children: [
-              AssetPicture(
-                landscape
-                    ? 'assets/ui/home_landscape.webp'
-                    : 'assets/ui/home_portrait.webp',
-                fit: BoxFit.cover,
-                fallback: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment(0, -0.4),
-                      radius: 1.1,
-                      colors: [Color(0xFF15353A), Brand.night],
-                    ),
-                  ),
-                ),
-              ),
+              const HomeScene(),
               SafeArea(
                 child: landscape && box.maxHeight < 560
                     ? const _ShortLayout()
@@ -62,16 +49,11 @@ class HomeScreen extends StatelessWidget {
 class _TallLayout extends StatelessWidget {
   const _TallLayout({required this.wide});
 
-  /// The two modes sit side by side.
+  /// The choices sit side by side.
   final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    final cards = [
-      Expanded(child: _ModeCard.single(context, tall: wide)),
-      SizedBox(width: wide ? Gap.l : 0, height: Gap.m),
-      Expanded(child: _ModeCard.multi(context, tall: wide)),
-    ];
     return Column(
       children: [
         const Padding(
@@ -95,17 +77,20 @@ class _TallLayout extends StatelessWidget {
           child: _ContinueButton(),
         ),
         Expanded(
-          flex: wide ? 7 : 8,
+          flex: wide ? 7 : 11,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.l),
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: wide ? 820 : 460,
-                  maxHeight: wide ? 380 : 420,
+                  maxWidth: wide ? 920 : 460,
+                  maxHeight: wide ? 360 : 520,
                 ),
-                child: wide ? Row(children: cards) : Column(children: cards),
+                child: _Modes(
+                  axis: wide ? Axis.horizontal : Axis.vertical,
+                  gap: wide ? Gap.xl : Gap.l,
+                ),
               ),
             ),
           ),
@@ -140,15 +125,9 @@ class _ShortLayout extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Gap.l),
-        Expanded(
-          flex: 6,
-          child: Column(
-            children: [
-              Expanded(child: _ModeCard.single(context)),
-              const SizedBox(height: Gap.m),
-              Expanded(child: _ModeCard.multi(context)),
-            ],
-          ),
+        const Expanded(
+          flex: 8,
+          child: _Modes(axis: Axis.horizontal, gap: Gap.m),
         ),
       ],
     ),
@@ -195,7 +174,7 @@ class _Wordmark extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Semantics(
       header: true,
-      label: "Velvet River, Texas Hold'em",
+      label: 'War House, poker and blackjack',
       child: ExcludeSemantics(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 230),
@@ -203,12 +182,14 @@ class _Wordmark extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
             child: FittedBox(
               child: AssetPicture(
-                'assets/brand/wordmark.webp',
+                Brand.isDark
+                    ? 'assets/brand/wordmark.webp'
+                    : 'assets/brand/wordmark_light.webp',
                 width: 480,
                 height: 144,
                 fallback: FittedBox(
                   child: Text(
-                    'Velvet River',
+                    'War House',
                     style: Theme.of(context).textTheme.displayLarge!
                         .copyWith(color: Brand.brassHi),
                   ),
@@ -222,141 +203,35 @@ class _Wordmark extends StatelessWidget {
   );
 }
 
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
-    required this.title,
-    required this.detail,
-    required this.image,
-    required this.icon,
-    required this.onTap,
-    required this.tall,
-  });
-
-  _ModeCard.single(BuildContext context, {bool tall = false})
-    : this(
-        title: 'Single player',
-        detail: 'Pick your opponents and make your own rules',
-        image: 'assets/ui/mode_single.webp',
-        icon: Icons.person_rounded,
-        tall: tall,
-        onTap: () => context.push(const SinglePlayerScreen()),
-      );
-
-  _ModeCard.multi(BuildContext context, {bool tall = false})
-    : this(
-        title: 'Multiplayer',
-        detail: 'Host or join friends, nearby or far away',
-        image: 'assets/ui/mode_multi.webp',
-        icon: Icons.groups_rounded,
-        tall: tall,
-        onTap: () => context.push(const MultiplayerScreen()),
-      );
-
-  final String title;
-  final String detail;
-  final String image;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  /// Picture above the text instead of beside it.
-  final bool tall;
+class _Modes extends StatelessWidget {
+  const _Modes({required this.axis, required this.gap});
+  final Axis axis;
+  final double gap;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final picture = AssetPicture(
-      image,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-      fallback: Center(child: Icon(icon, size: 56, color: Brand.brass)),
-    );
-    final caption = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(title, style: text.headlineMedium),
-              ),
-            ),
-            const SizedBox(width: Gap.xs),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Brand.brass,
-              size: 28,
-            ),
-          ],
+  Widget build(BuildContext context) => Flex(
+    direction: axis,
+    spacing: gap,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: PosterCard(
+          title: 'Single player',
+          picture: 'assets/ui/mode_single.webp',
+          icon: Icons.person_rounded,
+          onTap: () => context.push(const GamesScreen.single()),
         ),
-        const SizedBox(height: 2),
-        Flexible(
-          child: Text(
-            detail,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium!.copyWith(
-              color: const Color(0xFFB9C7C8),
-              height: 1.3,
-            ),
-          ),
-        ),
-      ],
-    );
-    return Pressable(
-      onTap: onTap,
-      label: '$title. $detail',
-      focusRadius: 20,
-      builder: (context, state) => AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: const Color(0xF0142228),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: state.active
-                ? Brand.brass
-                : Brand.brass.withValues(alpha: 0.35),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: state.active ? 0.6 : 0.45),
-              blurRadius: state.active ? 26 : 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: tall
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: picture),
-                  Padding(padding: const EdgeInsets.all(Gap.l), child: caption),
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(flex: 9, child: picture),
-                  Expanded(
-                    flex: 11,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Gap.l,
-                        vertical: Gap.s,
-                      ),
-                      child: caption,
-                    ),
-                  ),
-                ],
-              ),
       ),
-    );
-  }
+      Expanded(
+        child: PosterCard(
+          title: 'Multiplayer',
+          picture: 'assets/ui/mode_multi.webp',
+          icon: Icons.groups_rounded,
+          onTap: () => context.push(const GamesScreen.multiplayer()),
+        ),
+      ),
+    ],
+  );
 }
 
 class _ProfileChip extends StatelessWidget {

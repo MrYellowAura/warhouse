@@ -1,14 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/app/services.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/game/local_session.dart';
-import 'package:velvet_river/services/store.dart';
-import 'package:velvet_river/ui/table/table_controller.dart';
-import 'package:velvet_river/ui/table/table_game.dart';
-import 'package:velvet_river/ui/table/table_screen.dart';
+import 'package:war_house/app/services.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/game/local_session.dart';
+import 'package:war_house/services/store.dart';
+import 'package:war_house/ui/table/table_controller.dart';
+import 'package:war_house/ui/table/table_game.dart';
+import 'package:war_house/ui/table/table_screen.dart';
 
 import 'app_harness.dart';
 import 'host_game.dart';

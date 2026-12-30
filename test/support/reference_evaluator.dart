@@ -1,4 +1,4 @@
-import 'package:velvet_river/core/cards.dart';
+import 'package:war_house/core/cards.dart';
 
 /// A deliberately slow and simple hand evaluator, written from the rules of
 /// poker without looking at the engine, to check the engine against.

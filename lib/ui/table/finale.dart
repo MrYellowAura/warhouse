@@ -80,7 +80,7 @@ class Finale extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (won)
-          const AssetPicture(
+          AssetPicture(
             'assets/ui/trophy.webp',
             width: 150,
             height: 150,
@@ -167,9 +167,7 @@ class _Standings extends StatelessWidget {
         children: [
           for (final s in standings)
             Container(
-              color: s.player.id == hero?.player.id
-                  ? const Color(0xFF26352F)
-                  : null,
+              color: s.player.id == hero?.player.id ? Brand.chosen : null,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Row(
                 children: [
@@ -177,7 +175,7 @@ class _Standings extends StatelessWidget {
                     width: 42,
                     child: Text(
                       ordinal(s.place),
-                      style: Type.number.copyWith(
+                      style: Type.figure.copyWith(
                         fontSize: 18,
                         color: s.place == 1 ? Brand.brassHi : Brand.mist,
                       ),

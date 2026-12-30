@@ -45,7 +45,8 @@ class AppButton extends StatelessWidget {
         final foreground = switch (kind) {
           ButtonKind.primary => Brand.onBrass,
           ButtonKind.quiet => state.active ? Brand.brassHi : Brand.brass,
-          _ => Brand.ivory,
+          ButtonKind.danger => Felt.ivory,
+          ButtonKind.secondary => Brand.text,
         };
         return AnimatedOpacity(
           duration: const Duration(milliseconds: 150),
@@ -102,7 +103,11 @@ class AppButton extends StatelessWidget {
     double radius = 14,
   }) {
     final lift = state.active ? 0.08 : 0.0;
-    Color hi(Color c) => Color.lerp(c, Colors.white, lift)!;
+    Color hi(Color c) => Color.lerp(
+      c,
+      Brand.palette.isDark ? Colors.white : Colors.black,
+      lift,
+    )!;
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
       gradient: switch (kind) {
@@ -119,25 +124,25 @@ class AppButton extends StatelessWidget {
         ButtonKind.secondary => LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [hi(const Color(0xFF29404A)), hi(const Color(0xFF1E3038))],
+          colors: [hi(Brand.palette.buttonTop), hi(Brand.palette.buttonBottom)],
         ),
         ButtonKind.quiet => null,
       },
       border: switch (kind) {
         ButtonKind.primary => Border.all(color: Brand.brassHi, width: 0.8),
-        ButtonKind.secondary => Border.all(color: const Color(0xFF3B5561)),
+        ButtonKind.secondary => Border.all(color: Brand.palette.buttonLine),
         ButtonKind.danger => Border.all(color: const Color(0xFFD0566C)),
         ButtonKind.quiet => null,
       },
       boxShadow: kind == ButtonKind.quiet || !state.enabled
           ? null
-          : const [
+          : softShadow(
               BoxShadow(
-                color: Color(0x59000000),
+                color: Color(Brand.palette.isDark ? 0x59000000 : 0x26000000),
                 blurRadius: 8,
-                offset: Offset(0, 3),
+                offset: const Offset(0, 3),
               ),
-            ],
+            ),
     );
   }
 }
@@ -151,7 +156,7 @@ class AppIconButton extends StatelessWidget {
     required this.onTap,
     this.size = kTouchTarget,
     this.iconSize = 24,
-    this.color = Brand.ivory,
+    this.color,
     this.filled = false,
   });
 
@@ -162,7 +167,7 @@ class AppIconButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
   final double iconSize;
-  final Color color;
+  final Color? color;
 
   /// On a solid disc, for use on top of pictures.
   final bool filled;
@@ -192,7 +197,9 @@ class AppIconButton extends StatelessWidget {
           child: Icon(
             icon,
             size: iconSize,
-            color: state.enabled ? color : color.withValues(alpha: 0.35),
+            color: (color ?? Brand.text).withValues(
+              alpha: state.enabled ? 1 : 0.35,
+            ),
           ),
         ),
       ),

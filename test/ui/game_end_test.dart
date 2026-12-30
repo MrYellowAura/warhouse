@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/services/game_setup.dart';
-import 'package:velvet_river/ui/table/finale.dart';
-import 'package:velvet_river/ui/table/table_screen.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/services/game_setup.dart';
+import 'package:war_house/ui/table/finale.dart';
+import 'package:war_house/ui/table/table_screen.dart';
 
 import '../support/app_harness.dart';
 import '../support/host_game.dart';

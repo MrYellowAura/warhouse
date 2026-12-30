@@ -60,7 +60,7 @@ class ChoiceBar<T> extends StatelessWidget {
                           color: on
                               ? Brand.onBrass
                               : state.enabled
-                              ? Brand.ivory
+                              ? Brand.text
                               : Brand.mist,
                         ),
                       ),
@@ -210,7 +210,7 @@ class StepperRow<T> extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   labelOf(selected),
-                  style: Type.number.copyWith(fontSize: 18),
+                  style: Type.figure.copyWith(fontSize: 18),
                 ),
               ),
             ),
@@ -248,7 +248,7 @@ class StepButton extends StatelessWidget {
         width: size,
         height: size,
         decoration: AppButton.surface(ButtonKind.secondary, state, radius: 12),
-        child: Icon(icon, size: 22, color: Brand.ivory),
+        child: Icon(icon, size: 22, color: Brand.text),
       ),
     ),
   );

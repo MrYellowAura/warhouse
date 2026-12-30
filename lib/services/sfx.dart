@@ -36,3 +36,14 @@ abstract interface class EffectPlayer {
 
   Future<void> dispose();
 }
+
+const musicAsset = 'audio/lounge.mp3';
+const musicVolume = 0.35;
+
+/// Something that can loop the background music.
+abstract interface class MusicPlayer {
+  /// Starts, or goes on after [pause].
+  Future<void> play();
+  Future<void> pause();
+  Future<void> dispose();
+}

@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/game/table_session.dart';
-import 'package:velvet_river/net/multiplayer.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/game/table_session.dart';
+import 'package:war_house/net/multiplayer.dart';
 
 // The server is a package of its own, so it can be deployed without Flutter.
 // ignore: avoid_relative_lib_imports
@@ -111,10 +111,10 @@ void main() {
     expect(bob.lobby.players, hasLength(3));
     expect(bob.lobby.roomCode, code);
 
-    final session = room.startGame();
+    final session = room.startGame() as TableSession;
     autoPlay(session);
-    final annSession = await ann.gameStarted;
-    final bobSession = await bob.gameStarted;
+    final annSession = await ann.gameStarted as TableSession;
+    final bobSession = await bob.gameStarted as TableSession;
     autoPlay(annSession);
     autoPlay(bobSession);
     expect(session.roomCode, code);
@@ -209,7 +209,7 @@ void main() {
     }
 
     test('what a guest sends', () async {
-      final (socket, messages) = await rawPeer('velvet-river-abcdef');
+      final (socket, messages) = await rawPeer('war-house-abcdef');
       final attempt = join('ABCDEF');
       attempt.ignore();
       await until(() => messages.length >= 3);
@@ -236,13 +236,13 @@ void main() {
       final room = await readyRoom();
       final (socket, messages) = await rawPeer('some-guest');
       // Any connection the fake knows will do as the other side.
-      final (other, offers) = await rawPeer('velvet-river-abcdef');
+      final (other, offers) = await rawPeer('war-house-abcdef');
       join('ABCDEF').ignore();
       await until(() => offers.length >= 2);
       socket.add(
         jsonEncode({
           'type': 'OFFER',
-          'dst': 'velvet-river-${room.lobby.roomCode.toLowerCase()}',
+          'dst': 'war-house-${room.lobby.roomCode.toLowerCase()}',
           'payload': offers[1]['payload'],
         }),
       );
@@ -262,7 +262,7 @@ void main() {
 
   test('broken offers do not close the room to others', () async {
     final room = await readyRoom();
-    final hostId = 'velvet-river-${room.lobby.roomCode.toLowerCase()}';
+    final hostId = 'war-house-${room.lobby.roomCode.toLowerCase()}';
     final (socket, _) = await rawPeer('evil');
     for (final payload in <Object?>[
       null, 'x', <String, Object?>{}, {'sdp': 5}, //

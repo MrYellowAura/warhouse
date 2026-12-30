@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/hand_evaluator.dart';
+import 'package:war_house/core/hand_evaluator.dart';
 
 /// All 133,784,560 seven-card hands against the published frequencies.
 void main() {

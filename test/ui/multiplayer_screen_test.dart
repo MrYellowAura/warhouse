@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/ui/screens/home_screen.dart';
-import 'package:velvet_river/ui/screens/host_screen.dart';
-import 'package:velvet_river/ui/screens/multiplayer_screen.dart';
-import 'package:velvet_river/ui/screens/settings_screen.dart';
+import 'package:war_house/core/room_rules.dart';
+import 'package:war_house/ui/screens/home_screen.dart';
+import 'package:war_house/ui/screens/host_screen.dart';
+import 'package:war_house/ui/screens/multiplayer_screen.dart';
+import 'package:war_house/ui/screens/settings_screen.dart';
 
 import '../support/app_harness.dart';
 
@@ -18,7 +19,10 @@ void main() {
       .text;
 
   testEveryShape('multiplayer', (tester) async {
-    await pumpApp(tester, screen: const MultiplayerScreen());
+    await pumpApp(
+      tester,
+      screen: const MultiplayerScreen(game: GameKind.blackjack),
+    );
     await scrollThrough(tester);
     await closeApp(tester);
   });
@@ -79,7 +83,8 @@ void main() {
       tester,
       prepare: (services) => services.profile.rename('Zoë'),
     );
-    await tapOn(tester, control(RegExp('^Multiplayer')));
+    await tapOn(tester, control('Multiplayer'));
+    await tapOn(tester, control('Poker'));
     await tapOn(tester, find.byKey(const Key('host-game')));
     expect(find.byType(HostScreen), findsOneWidget);
     expect(find.text("Zoë's table"), findsOneWidget);

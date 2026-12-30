@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/core/table_event.dart';
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/game/table_host.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/core/table_event.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/game/table_host.dart';
 
 PlayerInfo person(String id) =>
     PlayerInfo(id: id, name: 'Player $id', avatar: 'panda');

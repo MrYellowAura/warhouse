@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/cards.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/core/table_event.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/cards.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/core/table_event.dart';
 
 /// A table that was written down and read back has to go on exactly like the
 /// one that never stopped, from every point of every hand.

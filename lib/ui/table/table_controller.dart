@@ -84,16 +84,33 @@ class ActiveEmote {
 
 /// Clock of the player to act.
 class TurnClock {
-  TurnClock({required this.seat, required this._leftMs, required this.totalMs});
+  /// [elapsed] counts the milliseconds since now. Real time by default.
+  TurnClock({
+    required this.seat,
+    required this._leftMs,
+    required this.totalMs,
+    bool paused = false,
+    int Function()? elapsed,
+  }) : running = totalMs > 0 && !paused {
+    if (elapsed != null) {
+      _elapsed = elapsed;
+    } else {
+      final since = Stopwatch()..start();
+      _elapsed = () => since.elapsedMilliseconds;
+    }
+  }
 
   final int seat;
 
   /// Zero when there is no time limit.
   final int totalMs;
   final int _leftMs;
-  final Stopwatch _since = Stopwatch()..start();
+  late final int Function() _elapsed;
 
-  int get leftMs => max(0, _leftMs - _since.elapsedMilliseconds);
+  /// False while the game is paused or when there is no time limit.
+  final bool running;
+
+  int get leftMs => running ? max(0, _leftMs - _elapsed()) : _leftMs;
 
   /// Share of the time that remains, from 1 to 0.
   double get fraction => totalMs == 0 ? 1 : (leftMs / totalMs).clamp(0.0, 1.0);
@@ -169,18 +186,19 @@ class TableController extends ChangeNotifier {
     if (flights.remove(flight)) notifyListeners();
   }
 
-  /// The cards that make the winning hand, or null while nothing stands out.
+  /// The cards that make the winning hand, without its kickers, or null while
+  /// nothing stands out.
   Set<PlayingCard>? get winningCards {
     if (payout == Payout.reveal || view.phase != HandPhase.complete) {
       return null;
     }
     if (view.results.isEmpty || view.results.first.best.isEmpty) return null;
-    // Players who split the pot each show their own five cards.
+    // Players who split the pot each show their own cards.
     return {
-      ...view.results.first.best,
+      ...HandEvaluator.evaluate(view.results.first.best).made,
       for (final w in view.results.first.winners)
         if (view.seats[w.seat]?.cards case final cards?)
-          ...HandEvaluator.evaluate([...cards, ...view.board]).best,
+          ...HandEvaluator.evaluate([...cards, ...view.board]).made,
     };
   }
 
@@ -524,6 +542,7 @@ class TableController extends ChangeNotifier {
             seat: view.toAct,
             leftMs: view.turnMillisLeft,
             totalMs: view.turnMillisTotal,
+            paused: view.paused,
           );
     _scheduleTicks();
     _followPreActions();

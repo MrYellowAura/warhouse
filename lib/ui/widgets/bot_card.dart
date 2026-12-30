@@ -58,7 +58,7 @@ class BotCard extends StatelessWidget {
           padding: const EdgeInsets.all(Gap.m),
           decoration: BoxDecoration(
             color: selected
-                ? const Color(0xFF26352F)
+                ? Brand.chosen
                 : state.active
                 ? Brand.slateHi
                 : Brand.slate,

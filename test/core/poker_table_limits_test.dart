@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/game_config.dart';
+import 'package:war_house/core/game_config.dart';
 
 import '../support/table_fixture.dart';
 

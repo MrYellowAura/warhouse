@@ -3,10 +3,13 @@ import 'dart:js_interop';
 import 'package:flutter/services.dart';
 import 'package:web/web.dart' as web;
 
+import 'music_plugin.dart';
 import 'quietly.dart';
 import 'sfx.dart';
 
 EffectPlayer createEffectPlayer() => _WebEffects();
+MusicPlayer createMusicPlayer() => PluginMusic();
+Future<void> prepareAudio() => mixWithOthers();
 
 /// Plays the effects through a single audio context. Browsers allow only a few
 /// of those, and media elements would lag behind the cards.

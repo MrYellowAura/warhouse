@@ -1,10 +1,11 @@
 import '../core/bots/bot_profile.dart';
-import '../core/game_config.dart';
+import '../core/room_rules.dart';
 import '../core/table_view.dart';
-import '../game/table_session.dart';
+import '../game/game_session.dart';
 
 /// Multiplayer as the UI sees it: a host opens a [HostedRoom], guests join it
-/// and get a [JoinedRoom], and both end up with a [TableSession].
+/// and get a [JoinedRoom], and both end up with a [GameSession]: the one that
+/// belongs to the game in [LobbyState.config].
 
 class LobbyPlayer {
   const LobbyPlayer({
@@ -32,9 +33,11 @@ class LobbyState {
 
   /// Code for joining over the internet, or empty for a Wi-Fi only room.
   final String roomCode;
-  final GameConfig config;
+  final RoomRules config;
   final List<LobbyPlayer> players;
   final bool started;
+
+  GameKind get game => config.game;
 
   bool get isFull => players.length >= config.maxSeats;
 }
@@ -42,6 +45,7 @@ class LobbyState {
 /// A game found on the local network.
 class LanGame {
   const LanGame({
+    required this.game,
     required this.roomName,
     required this.hostName,
     required this.address,
@@ -51,6 +55,7 @@ class LanGame {
     required this.started,
   });
 
+  final GameKind game;
   final String roomName;
   final String hostName;
   final String address;
@@ -100,9 +105,10 @@ abstract interface class HostedRoom {
   /// platform cannot listen for connections (the web).
   List<String> get lanAddresses;
 
-  void setConfig(GameConfig config);
+  void setConfig(RoomRules config);
 
-  /// Does nothing when the room is full or the bot is already in.
+  /// Does nothing when the room is full, the bot is already in, or the game is
+  /// for people only.
   void addBot(BotProfile bot);
 
   /// Removes a guest or a bot.
@@ -115,7 +121,7 @@ abstract interface class HostedRoom {
   /// Once the game is over this can be called again for a rematch with
   /// everybody still in the room. Do not leave the old session first. Guests
   /// keep their session and see its view start over.
-  TableSession startGame();
+  GameSession startGame();
 
   Future<void> close();
 }
@@ -130,7 +136,7 @@ abstract interface class JoinedRoom {
 
   /// Completes when the host starts (at once if the game is already running).
   /// Never completes if the room closes first.
-  Future<TableSession> get gameStarted;
+  Future<GameSession> get gameStarted;
 
   /// Completes with the reason when the room is closed, the host removes this
   /// player, or the connection is lost for good before the game starts.

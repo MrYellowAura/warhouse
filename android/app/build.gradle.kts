@@ -14,7 +14,7 @@ val keys = Properties().apply {
 }
 
 android {
-    namespace = "com.velvetriver.holdem"
+    namespace = "com.warhouse.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -24,11 +24,27 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.velvetriver.holdem"
+        applicationId = "com.warhouse.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    packaging {
+        jniLibs {
+            // Kept compressed: the download is what counts for most people.
+            useLegacyPackaging = true
+            // The WebRTC plugin is only used on iPhones. Android connects through
+            // libwarhouse_native.so, a small fraction of the size.
+            excludes += "**/libjingle_peerconnection_so.so"
+        }
+        resources.excludes += setOf("META-INF/*.version", "META-INF/**/LICENSE*", "kotlin/**", "DebugProbesKt.bin")
+    }
+
+    androidResources {
+        // The game speaks English only. The libraries bring eighty languages.
+        localeFilters += "en"
     }
 
     signingConfigs {

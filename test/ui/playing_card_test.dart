@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/cards.dart';
-import 'package:velvet_river/ui/widgets/playing_card.dart';
+import 'package:war_house/core/cards.dart';
+import 'package:war_house/ui/widgets/playing_card.dart';
 
 import '../support/app_harness.dart';
 

@@ -1,4 +1,4 @@
-# Velvet River art
+# War House art
 
 Everything in `assets/` (except the fonts), the launcher icons, the splash art and `art/store/` is generated from the
 scripts in this folder. All drawings are original vector work, all sound is synthesised.
@@ -8,17 +8,17 @@ scripts in this folder. All drawings are original vector work, all sound is synt
 
 | Script | Makes |
 |--------|-------|
-| `vrlib.py` | palette, suit glyphs, brand mark, house lettering, TrueType outline reader, renderer |
+| `whlib.py` | palette, suit glyphs, brand mark, house lettering, TrueType outline reader, renderer |
 | `build_cards.py [faces] [backs]` | 52 faces, the four-colour set, four backs |
 | `build_avatars.py [ids]` | 18 characters |
 | `build_table.py [chips] [textures] [emblem]` | chips, felt, leather, emblem, dealer button |
-| `build_brand.py [brand] [icons]` | logo, wordmark, Android, iOS and web icons, splash |
-| `build_ui.py [home] [modes] [spots] [store]` | menu backgrounds, illustrations, store feature graphic |
+| `build_brand.py [brand] [icons]` | logo, wordmarks, Android, iOS, web, Linux and Windows icons, splash |
+| `build_ui.py [modes] [spots] [store]` | illustrations, store feature graphic |
 | `build_audio.py [names]` | one-shots and the lounge loop; prints duration, level, centroid and loop figures |
 
 `src/` holds the generated SVG of each vector drawing. Edit the scripts, not the SVGs: they are overwritten.
 
-Needs python3 with Pillow and numpy, google-chrome (headless SVG renderer), ffmpeg. Set `VR_TMP` to choose the scratch folder.
+Needs python3 with Pillow and numpy, google-chrome (headless SVG renderer), ffmpeg. Set `WH_TMP` to choose the scratch folder.
 
 Using the files:
 

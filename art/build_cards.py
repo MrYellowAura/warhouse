@@ -4,7 +4,7 @@ Usage: python3 art/build_cards.py [faces] [backs]
 """
 import sys
 
-from vrlib import *
+from whlib import *
 
 W, H = 360, 504
 CX, CY = W / 2, H / 2
@@ -103,11 +103,11 @@ def ace(s, col):
         d += dm
         o += ('<circle cx="180" cy="266" r="45" fill="%s"/><circle cx="180" cy="266" r="41" fill="none" stroke="%s" '
               'stroke-width="3"/><circle cx="180" cy="266" r="36.500" fill="none" stroke="%s" stroke-width="1.200"/>'
-              % ("#0C151B", BRASS_HI, BRASS)) + mk
+              % ("#1A070C", BRASS_HI, BRASS)) + mk
         z = big / 262
         b += '<g clip-path="url(#ac)"><g transform="translate(180 %g) scale(%.4f) translate(-180 -250)">%s</g></g>' % (cy, z, o)
         # maker's lettering, top and bottom, reads both ways up
-        name = COND.text("VELVET RIVER", 214, 62, 25, "middle", 4.6)
+        name = COND.text("WAR HOUSE", 214, 62, 25, "middle", 4.6)
         lab = ('<path d="%s" fill="%s"/><path d="M124 78H304M150 84H278" stroke="%s" stroke-width="2"/>' % (name, INK, BRASS))
         b += lab + '<g transform="rotate(180 180 252)">%s</g>' % lab
     else:
@@ -582,7 +582,7 @@ def back(name):
     for x, y in ((30, 30), (330, 30), (30, 474), (330, 474)):
         b += suit("d", x, y, 23, line2)
     # medallion
-    med = "#0D1A1F" if name != "brass" else "#1D1509"
+    med = "#1F0910" if name != "brass" else "#1D1509"
     pts = "M" + "L".join("%.2f %.2f" % (180 + (80 + 5.5 * math.cos(i / 240 * 2 * math.pi * 16)) * math.cos(i / 240 * 2 * math.pi),
                                        252 + (80 + 5.5 * math.cos(i / 240 * 2 * math.pi * 16)) * math.sin(i / 240 * 2 * math.pi)) for i in range(240)) + "Z"
     b += P(pts, med, 'stroke="%s" stroke-width="3.500"' % line2)

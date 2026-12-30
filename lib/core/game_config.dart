@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'room_rules.dart';
+
 enum GameFormat {
   /// Fixed blinds, players may rebuy when they run out of chips.
   cash,
@@ -23,7 +25,7 @@ int _int(Object? v, int fallback, int min, int max) =>
     v is num && v.isFinite ? v.toInt().clamp(min, max) : fallback;
 
 /// Everything that can be customised about a game. Immutable and serialisable.
-class GameConfig {
+class GameConfig implements RoomRules {
   const GameConfig({
     this.format = GameFormat.cash,
     this.limit = BettingLimit.noLimit,
@@ -41,6 +43,9 @@ class GameConfig {
   static const minSeats = 2;
   static const seatLimit = 9;
 
+  @override
+  GameKind get game => GameKind.poker;
+
   final GameFormat format;
   final BettingLimit limit;
   final GameSpeed speed;
@@ -56,6 +61,7 @@ class GameConfig {
   final int turnSeconds;
 
   /// Seats at the table, from [minSeats] to [seatLimit].
+  @override
   final int maxSeats;
 
   /// Cash games only: may a broke player buy another starting stack?
@@ -81,6 +87,7 @@ class GameConfig {
       max(1, (base * _levels[level.clamp(0, _levels.length - 1)]).round());
 
   /// Problem with these settings in plain words, or null when playable.
+  @override
   String? get problem {
     if (smallBlind < 1 || bigBlind < 1) return 'Blinds must be at least 1.';
     if (smallBlind > bigBlind) {
@@ -119,6 +126,7 @@ class GameConfig {
     allowRebuy: allowRebuy ?? this.allowRebuy,
   );
 
+  @override
   Map<String, Object?> toJson() => {
     'format': format.name,
     'limit': limit.name,

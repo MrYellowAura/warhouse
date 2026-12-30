@@ -2,15 +2,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/game/table_host.dart';
-import 'package:velvet_river/game/table_session.dart';
-import 'package:velvet_river/net/lan_io.dart';
-import 'package:velvet_river/net/room.dart';
-import 'package:velvet_river/net/room_client.dart';
-import 'package:velvet_river/net/room_server.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/game/table_host.dart';
+import 'package:war_house/game/table_session.dart';
+import 'package:war_house/net/lan_io.dart';
+import 'package:war_house/net/room.dart';
+import 'package:war_house/net/room_client.dart';
+import 'package:war_house/net/room_server.dart';
 
 import '../../../test/support/table_players.dart';
 
@@ -41,7 +41,7 @@ void main() {
       if (method == 'all') {
         server.addBot(BotProfile.byId('olive')!);
         await server.changes.firstWhere((l) => l.players.length == 3);
-        final session = server.startGame();
+        final session = server.startGame() as TableSession;
         autoPlay(session);
         await session.updates.firstWhere((u) => u.view.handNumber >= 5);
         await session.leave();
@@ -98,7 +98,7 @@ void main() {
         me: person('Gus'),
         key: 'gus'.padRight(32, '-'),
       );
-      final session = await room.gameStarted;
+      final session = await room.gameStarted as TableSession;
       autoPlay(session);
       if (session.status != SessionStatus.ended) {
         await session.statusChanges.firstWhere((s) => s == SessionStatus.ended);

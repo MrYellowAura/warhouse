@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/cards.dart';
+import 'package:war_house/core/cards.dart';
 
 void main() {
   group('PlayingCard', () {

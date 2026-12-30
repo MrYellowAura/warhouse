@@ -4,42 +4,46 @@ Usage: python3 art/build_brand.py [brand] [icons] [store]
 """
 import sys
 
-from vrlib import *
+from whlib import *
 
 RES = ROOT / "android/app/src/main/res"
 IOS = ROOT / "ios/Runner/Assets.xcassets"
 DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
-def wordmark():
-    d = lin("wb", [(0, "#FBE7B2"), (.42, BRASS_HI), (.58, BRASS), (1, "#A8721F")])
-    d += lin("fl", [(0, BRASS, 0), (.5, BRASS), (1, BRASS_HI)], 0, 0, 1, 0)
-    o, w = lettering("VELVET RIVER", 700, 66, 141, "#05090B", 15, 46, 'opacity=".55" transform-origin="0 0"')
+def wordmark(light=False):
+    """Gold for dark pages, burgundy for light ones."""
+    if light:
+        d = lin("wb", [(0, "#A93550"), (.5, "#7E1D35"), (1, "#4F0F20")])
+        line, sub, shade = "#9A6A22", "#3A1019", '#FFFFFF" opacity=".8'
+    else:
+        d = lin("wb", [(0, "#FBE7B2"), (.42, BRASS_HI), (.58, BRASS), (1, "#A8721F")])
+        line, sub, shade = BRASS, IVORY, '#0A0305" opacity=".55'
+    o, w = lettering("WAR HOUSE", 700, 60, 160, shade, 13, 50)
     o = '<g transform="translate(0 6)">%s</g>' % o
-    # one gradient across the whole height of the capitals
-    t, w = lettering("VELVET RIVER", 700, 66, 141, "url(#wb)", 15, 46)
+    t, w = lettering("WAR HOUSE", 700, 60, 160, "url(#wb)", 13, 50)
     o += t
-    o += P(COND.text("TEXAS HOLD'EM", 700, 336, 66, "middle", 24), IVORY)
-    bx = COND.bbox("TEXAS HOLD'EM", 66, 1, 24)
-    x0, x1 = 700 - w / 2 + 4, 700 - (bx[2] - bx[0]) / 2 - 34
-    for k, (dy, a, b) in enumerate(((-11, x0 + 60, x1), (0, x0, x1), (11, x0 + 60, x1))):
-        pts = []
-        for i in range(91):
-            t = i / 90
-            pts.append((a + (b - a) * t, 312 + dy + 5.5 * math.sin(t * math.pi * 6 + k * .9) * t ** .6))
-        ln = "M" + "L".join("%.1f %.1f" % p for p in pts)
-        g = S(ln, "url(#fl)", 3.4 if k != 1 else 4.6)
-        o += g + '<g transform="translate(1400 0) scale(-1 1)">%s</g>' % g
-    # objectBoundingBox gradients vanish on flat strokes, so pin this one to the page
-    d = d.replace('id="fl" x1="0" y1="0" x2="1" y2="0" ', 'id="fl" gradientUnits="userSpaceOnUse" x1="%g" y1="0" x2="%g" y2="0" ' % (x0, x1))
+    label, size, track = "POKER & BLACKJACK", 60, 15
+    o += P(COND.text(label, 700, 340, size, "middle", track), sub)
+    bx = COND.bbox(label, size, 1, track)
+    x0, x1 = 700 - w / 2 + 4, 700 - (bx[2] - bx[0]) / 2 - 30
+    # two blades that point outwards
+    blade = P("M%g 319L%g 314.500H%gV323.500H%gZ" % (x0, x0 + 46, x1 - 26, x0 + 46), line)
+    blade += P("M%g 308H%gV330H%gZ" % (x1 - 26, x1 - 20, x1 - 26), line) + P("M%g 316H%gV322H%gZ" % (x1 - 20, x1 - 5, x1 - 20), line)
+    blade += '<circle cx="%g" cy="319" r="5.500" fill="%s"/>' % (x1 - 3, line)
+    o += blade + '<g transform="translate(1400 0) scale(-1 1)">%s</g>' % blade
     return svg(1400, 420, o, d)
 
 
 def icon_bg(n, r=0):
     """Lamplit felt. r is the corner radius on a 100 unit square."""
-    d = rad("ib", [(0, "#2A8A7C"), (.45, "#15594F"), (1, "#08201F")], .5, .36, .78)
+    d = rad("ib", [(0, "#B03A55"), (.45, "#741C33"), (1, "#2C0813")], .5, .36, .78)
     d += '<clipPath id="ic"><rect width="100" height="100" rx="%g"/></clipPath>' % r
-    waves = "".join(S("M-4 %gC14 %g 26 %g 50 %gS86 %g 104 %g" % (y, y - 7, y + 7, y, y - 7, y), "#FFFFFF", .9, 'opacity=".06"') for y in range(6, 104, 9))
+    # courses of a stone wall
+    wall = ""
+    for r_, y in enumerate(range(0, 100, 11)):
+        wall += "M0 %gH100" % y + "".join("M%g %gV%g" % (x + (r_ % 2) * 11, y, y + 11) for x in range(0, 101, 22))
+    waves = S(wall, "#FFFFFF", .8, 'opacity=".05"')
     return d, '<g clip-path="url(#ic)"><path d="M0 0H100V100H0Z" fill="url(#ib)"/>%s</g>' % waves
 
 
@@ -48,16 +52,16 @@ def icon(n, r=0, k=.72, rim=True, detail=True, bg=True):
     d, b = icon_bg(n, r) if bg else ("", "")
     if bg and rim and r:
         b += '<rect x="1.200" y="1.200" width="97.600" height="97.600" rx="%g" fill="none" stroke="%s" stroke-width="2.400"/>' % (r - 1.2, BRASS)
-    d += lin("ir", [(0, "#FFFFFF"), (.5, "#E9F5EF"), (1, "#A9DCCF")])
+    d += lin("ir", [(0, "#FFFFFF"), (.5, "#F9EFE2"), (1, "#E6CDB4")])
     d += '<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="2.2"/></filter>'
-    dm, m = mark(50, 50, 100 * k, "ik", None, "url(#ir)", 3.2 if n > 64 else 4.4, None)
+    dm, m = mark(50, 50, 100 * k, "ik", None, "url(#ir)", 3.2 if n > 64 else 4.4, n > 40)
     if bg:
-        b += '<g transform="translate(50 52.500) scale(%g) translate(-50 -50)" opacity=".55" filter="url(#sh)"><path d="%s"/><path d="%s"/></g>' % (k, SPADE_BODY, RIVER)
+        b += '<g transform="translate(50 52.500) scale(%g) translate(-50 -50)" opacity=".55" filter="url(#sh)"><path d="%s"/><path d="%s"/></g>' % (k, SPADE_BODY, TOWER_HULL)
     return svg(n, n, b + m, d + dm, "0 0 100 100")
 
 
 def mono(n, k):
-    dm, m = mark(50, 50, 100 * k, "mo", "#FFFFFF", "#FFFFFF", 3.4, None)
+    dm, m = mark(50, 50, 100 * k, "mo", "#FFFFFF", "#FFFFFF", 3.4)
     return svg(n, n, m, dm, "0 0 100 100")
 
 
@@ -141,23 +145,34 @@ def icons():
         it["w/icons/Icon-%d" % n] = (icon(n, 22, .70), n, n)
         it["w/icons/Icon-maskable-%d" % n] = (icon(n, 0, .58), n, n)
     it["w/favicon"] = (icon(48, 22, .76, rim=False), 48, 48)
+    for n in (16, 24, 32, 48, 64, 128, 256, 512):
+        it["l/hicolor/%dx%d/apps/com.warhouse.app" % (n, n)] = (icon(n, 22, .72 if n > 40 else .80, rim=n > 40), n, n)
     it["s/icon_512"] = (icon(512, 0, .70), 512, 512)
     # the 1024 icon goes through a separate page so the contact page stays small
     big = {k: v for k, v in it.items() if v[1] > 600}
     small = {k: v for k, v in it.items() if v[1] <= 600}
     ims = render(small, "icons", 3, None, 2400)
     ims.update(render(big, "iconsbig", 1, None, 2400))
-    root = {"a": RES, "i": IOS, "w": ROOT / "web", "s": ART / "store"}
+    root = {"a": RES, "i": IOS, "w": ROOT / "web", "s": ART / "store", "l": ROOT / "linux/icons"}
     for k, im in ims.items():
-        p = root[k[0]] / (k[2:] + ".png")
+        # Android reads WebP, which is a third of the size
+        droid = k[0] == "a"
+        p = root[k[0]] / (k[2:] + (".webp" if droid else ".png"))
         p.parent.mkdir(parents=True, exist_ok=True)
         if "AppIcon" in k or "_background" in k or k[0] == "s" or "maskable" in k:
             im = im.convert("RGB")
-        im.save(p, optimize=True)
+        if droid:
+            im.save(p, quality=90, method=6)
+        else:
+            im.save(p, optimize=True)
+    ico = [ims["l/hicolor/%dx%d/apps/com.warhouse.app" % (n, n)] for n in (16, 24, 32, 48, 64, 128, 256)]
+    p = ROOT / "windows/runner/resources/app_icon.ico"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    ico[-1].save(p, sizes=[i.size for i in ico], append_images=ico[:-1])
     android_xml()
     sb = ROOT / "ios/Runner/Base.lproj/LaunchScreen.storyboard"
     t = sb.read_text()
-    t = re.sub(r'<color key="backgroundColor"[^>]*/>', '<color key="backgroundColor" red="0.043137" green="0.078431" blue="0.094118" alpha="1" '
+    t = re.sub(r'<color key="backgroundColor"[^>]*/>', '<color key="backgroundColor" red="0.086275" green="0.031373" blue="0.050980" alpha="1" '
                'colorSpace="custom" customColorSpace="sRGB"/>', t)
     t = re.sub(r'<image name="LaunchImage"[^>]*/>', '<image name="LaunchImage" width="160" height="160"/>', t)
     sb.write_text(t)
@@ -170,8 +185,11 @@ def icons():
 
 def brand():
     dm, m = mark(256, 256, 496, "m")
-    r = render({"mark": (svg(512, 512, m, dm), 512, 512), "wordmark": (wordmark(), 1400, 420)}, "brand", 2, "brand")
-    n = webp(r["mark"], ASSETS / "brand/mark.webp", 92) + webp(r["wordmark"], ASSETS / "brand/wordmark.webp", 90)
+    r = render({"mark": (svg(512, 512, m, dm), 512, 512), "wordmark": (wordmark(), 1400, 420),
+                "wordmark_light": (wordmark(True), 1400, 420)}, "brand", 2, "brand")
+    n = webp(r["mark"].resize((384, 384), Image.LANCZOS), ASSETS / "brand/mark.webp", 90)
+    for k in ("wordmark", "wordmark_light"):
+        n += webp(r[k].resize((1120, 336), Image.LANCZOS), ASSETS / ("brand/%s.webp" % k), 86)
     print("brand: %.0f KB" % (n / 1024))
 
 

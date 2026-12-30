@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/ui/table/table_layout.dart';
+import 'package:war_house/ui/table/table_layout.dart';
 
 /// Geometry of the table over every sensible size of the space it can get,
 /// which is the screen without the action bar and the title row. The smallest

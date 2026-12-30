@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
 
 import 'effects_native.dart' if (dart.library.js_interop) 'effects_web.dart';
@@ -16,7 +15,8 @@ class AudioService with WidgetsBindingObserver {
 
   final Settings _settings;
   final EffectPlayer _effects = createEffectPlayer();
-  AudioPlayer? _music;
+  final MusicPlayer _music = createMusicPlayer();
+  bool _musicBegun = false;
   bool _started = false;
   bool _inForeground = true;
 
@@ -26,14 +26,7 @@ class AudioService with WidgetsBindingObserver {
     _started = true;
     WidgetsBinding.instance.addObserver(this);
     _settings.addListener(_syncMusic);
-    await quietly(
-      () => AudioPlayer.global.setAudioContext(
-        AudioContextConfig(
-          focus: AudioContextConfigFocus.mixWithOthers,
-          respectSilence: true,
-        ).build(),
-      ),
-    );
+    await quietly(prepareAudio);
     await _effects.load();
     _syncMusic();
   }
@@ -47,29 +40,15 @@ class AudioService with WidgetsBindingObserver {
   /// calls this on every one.
   void userInteracted() {
     _effects.unlock();
-    if (_music == null) _syncMusic();
+    if (!_musicBegun) _syncMusic();
   }
 
   Future<void> _syncMusic() async {
     final wanted = _settings.music && _inForeground;
-    if (!wanted) {
-      await quietly(() async => _music?.pause());
-      return;
-    }
     await quietly(() async {
-      if (_music case final music?) {
-        if (music.state != PlayerState.playing) await music.resume();
-        return;
-      }
-      final music = _music = AudioPlayer(playerId: 'music');
-      try {
-        await music.setReleaseMode(ReleaseMode.loop);
-        await music.play(AssetSource('audio/lounge.mp3'), volume: 0.35);
-      } on Object {
-        _music = null;
-        await music.dispose();
-        rethrow;
-      }
+      if (!wanted) return await _music.pause();
+      await _music.play();
+      _musicBegun = true;
     });
   }
 
@@ -88,7 +67,7 @@ class AudioService with WidgetsBindingObserver {
       WidgetsBinding.instance.removeObserver(this);
       _settings.removeListener(_syncMusic);
     }
-    await quietly(() async => _music?.dispose());
+    await quietly(_music.dispose);
     await quietly(_effects.dispose);
   }
 }

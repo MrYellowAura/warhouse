@@ -41,11 +41,11 @@ class PageFrame extends StatelessWidget {
     );
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment(0, -1.1),
             radius: 1.3,
-            colors: [Color(0xFF13262C), Brand.night],
+            colors: [Brand.glow, Brand.night],
           ),
         ),
         child: SafeArea(
@@ -103,7 +103,7 @@ class PageFrame extends StatelessWidget {
               ),
               if (footer != null)
                 DecoratedBox(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: Brand.nightDeep,
                     border: Border(top: BorderSide(color: Brand.slateHi)),
                   ),
@@ -139,19 +139,19 @@ class Panel extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(Gap.l),
-    this.color = Brand.slate,
+    this.color,
   });
 
   final Widget child;
   final EdgeInsets padding;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? Brand.slate,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: Brand.slateHi),
     ),
@@ -189,12 +189,12 @@ class Note extends StatelessWidget {
     this.text, {
     super.key,
     this.icon = Icons.info_outline_rounded,
-    this.color = Brand.mist,
+    this.color,
   });
 
   final String text;
   final IconData icon;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -202,14 +202,14 @@ class Note extends StatelessWidget {
     children: [
       Padding(
         padding: const EdgeInsets.only(top: 1),
-        child: Icon(icon, size: 18, color: color),
+        child: Icon(icon, size: 18, color: color ?? Brand.mist),
       ),
       const SizedBox(width: Gap.s),
       Expanded(
         child: Text(
           text,
           style: Theme.of(context).textTheme.bodySmall!
-              .copyWith(color: color, fontSize: 14),
+              .copyWith(color: color ?? Brand.mist, fontSize: 14),
         ),
       ),
     ],

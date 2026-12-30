@@ -33,7 +33,7 @@ class StatsScreen extends StatelessWidget {
       maxWidth: 640,
       child: Column(
         children: [
-          const SizedBox(height: Gap.s),
+          const SectionTitle('Poker'),
           if (s.isEmpty) ...[
             const Panel(
               child: Note(
@@ -56,6 +56,15 @@ class StatsScreen extends StatelessWidget {
               '${Chips.full(s.tournamentsWon)} of '
                   '${Chips.full(s.tournamentsPlayed)}',
             ),
+          ]),
+          const SectionTitle('Blackjack'),
+          _Tiles([
+            ('Rounds played', Chips.full(s.blackjackRounds)),
+            ('Rounds won', Chips.full(s.blackjackWins)),
+            ('Blackjacks', Chips.full(s.blackjacks)),
+            ('Biggest win', Chips.short(s.biggestBlackjackWin)),
+            ('Duels played', Chips.full(s.duelsPlayed)),
+            ('Duels won', Chips.full(s.duelsWon)),
           ]),
           const SizedBox(height: Gap.xl),
           AppButton(
@@ -80,7 +89,7 @@ class _BestHand extends StatelessWidget {
     return Panel(
       child: Column(
         children: [
-          const Text('Best hand', style: Type.overline),
+          Text('Best hand', style: Type.overline),
           const SizedBox(height: Gap.m),
           LayoutBuilder(
             builder: (context, box) {
@@ -146,7 +155,7 @@ class _Tiles extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           value,
-                          style: Type.number.copyWith(fontSize: 26),
+                          style: Type.figure.copyWith(fontSize: 26),
                         ),
                       ),
                     ],

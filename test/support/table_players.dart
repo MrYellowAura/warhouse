@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/game/table_session.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/game/table_session.dart';
 
 /// Plays for [session] whenever it is its turn: checks or calls, or with
 /// [shove] goes all-in, which ends games quickly and with few messages. Buys in

@@ -1,7 +1,7 @@
-# Velvet River: architecture
+# War House: architecture
 
-Texas Hold'em for Android, iOS and the web. Single player against bots, plus
-peer-to-peer multiplayer (same Wi-Fi or over the internet, host + join).
+Texas Hold'em and blackjack for Android, iOS, the web, Linux and Windows. Poker is played against
+bots or peer to peer (same Wi-Fi or over the internet, host + join), blackjack against the house.
 Play chips only: no accounts, no purchases, no real money.
 
 ## 1. Layers
@@ -23,22 +23,29 @@ net/HostedRoom wires PeerLinks to a TableHost. PeerLink comes from LAN sockets, 
 
 ## 2. Brand and visual direction
 
-Name: **Velvet River**. Tagline: "Texas Hold'em". Mood: a quiet private card room at night. Lamplight
-on felt, warm brass, ivory card stock. Rich and calm. Not neon, not casino clip-art, no purple gradients.
+Name: **War House**. Tagline: "Poker & Blackjack". Mark: a gold spade with a castle tower for a stem. Mood: a
+private card room in an old castle at night. Lamplight on burgundy felt, warm gold, ivory card stock.
 
-| Token | Hex | Use |
-|-------|-----|-----|
-| night | `#0B1418` | app background |
-| slate | `#16242A` | panels, sheets |
-| slateHi | `#21343C` | raised controls, borders |
-| felt / feltHi | `#0F4A45` / `#1B6A61` | table |
-| brass / brassHi | `#D9A441` / `#F2CD7E` | primary accent, active turn, wins |
-| ivory | `#F6EFDF` | card stock, high-emphasis text |
-| garnet | `#B3324A` | fold, danger, hearts |
-| mist | `#8FA3A5` | secondary text |
+`lib/app/palette.dart` makes a `Palette` out of a `ThemeColour` (burgundy, green, red, grey, black, navy) and a
+brightness. `lib/app/theme.dart` has two sets of names for colours:
 
-Table themes: `river` (teal, default), `garnet`, `midnight` (navy), `classic` (green).
+* `Brand.*`: the interface. Getters over the current palette, so they may not be used in `const` widgets.
+  `WarHouseApp` rebuilds everything when the theme changes.
+* `Felt.*`: whatever lies on the table (cards, chips, name plates, the winner's banner). Constant, because the felt
+  is dark in every theme.
+
+The table can follow the theme (`TableTheme.auto`, the default) or have a colour of its own.
 Type: Roboto Condensed Bold for headings and numbers, Roboto for body. Both bundled (Apache 2.0).
+
+### Speed
+
+The app has to run well on slow devices. What takes care of that:
+
+* Pictures are decoded at the size they are shown (`cardPixels`, `Avatar`), not at the size of the file.
+* What moves is painted apart from what does not (`RepaintBoundary` around the felt, the board, seats and turn rings).
+* The turn ring wakes up only when it has moved by about a pixel.
+* The home screen's castle is drawn once by a painter instead of being stored as pictures.
+* *Light graphics* in the settings (`Brand.lite`) leaves out textures and blurred shadows.
 
 ## 3. Asset manifest (exact paths; UI code may rely on them)
 
@@ -56,10 +63,10 @@ Type: Roboto Condensed Bold for headings and numbers, Roboto for body. Both bund
 * `assets/table/felt.webp` 512x512 seamless neutral grey felt grain (used as an overlay on any felt colour),
   `assets/table/rail.webp` 512x512 seamless dark leather, `assets/table/emblem.webp` 800x400 transparent
   single-colour ivory watermark for the table centre, `assets/table/dealer.webp` 128x128 dealer button.
-* `assets/brand/mark.webp` 512x512 (transparent logo mark), `assets/brand/wordmark.webp` 1400x420 transparent.
-* `assets/ui/home_portrait.webp` 1080x1920 and `assets/ui/home_landscape.webp` 1920x1080 backgrounds (dark, calm
-  centre so text stays readable), `assets/ui/mode_single.webp`, `assets/ui/mode_multi.webp` 800x600 illustrations,
-  `assets/ui/trophy.webp` 512x512, `assets/ui/empty_lan.webp` 512x512 (no games found).
+* `assets/brand/mark.webp` 384x384 (transparent logo mark), `assets/brand/wordmark.webp` and `wordmark_light.webp`
+  1120x336 transparent, for dark and light themes.
+* `assets/ui/mode_{single,multi,blackjack}.webp` 640x480 illustrations, `assets/ui/trophy.webp` 384x384,
+  `assets/ui/empty_lan.webp` 384x384 (no games found).
 * `assets/audio/{deal,flip,check,bet,collect,fold,turn,tick,win,lose,tap,allin,join,leave,emote}.mp3` short one-shots,
   `assets/audio/lounge.mp3` a loopable quiet ambient bed of 40 to 60 s.
 
@@ -91,3 +98,20 @@ Total assets budget: 6 MB.
 * `lib/core/bots/bot_brain.dart`: `BotBrain(profile, random).decide(TableView view)` returns a `PlayerAction`. The bot gets
   the same redacted view a human in that seat would.
 * `lib/net/multiplayer.dart` `Multiplayer`: host, join, discover. `lib/net/room.dart`: the lobby types.
+
+### Blackjack
+
+`lib/core/blackjack/blackjack.dart` holds the rules, the shoe and the player's chips. `BlackjackController` adds
+pacing and sound: the rules move on at once and the screen follows, with the controls hidden while `busy`.
+`BlackjackStore` writes the table after every move, so closing the app does not undo a bet.
+
+## 5. Desktop
+
+Linux and Windows use no native plugins. `native/` is one small C++ library with sound (miniaudio) and WebRTC data
+channels (libdatachannel, Mbed TLS), reached through `dart:ffi` in `lib/services/native_library.dart`. The choice
+between it and the plugins is made in `effects_native.dart` and `rtc_native.dart`; `RtcConnection` in
+`lib/net/rtc.dart` is what `online.dart` sees either way.
+
+`tool/desktop/build.sh` builds and packs both on a Linux machine with Docker. Windows is cross-compiled: MinGW for
+the runner and the library, and Flutter's own `gen_snapshot.exe` under Wine for the Dart code. On Windows,
+`flutter build windows` works too, but needs `build/desktop-cache/native/windows/warhouse_native.dll` from that script.

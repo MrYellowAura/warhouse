@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/ui/screens/home_screen.dart';
-import 'package:velvet_river/ui/screens/single_player_screen.dart';
-import 'package:velvet_river/ui/table/table_screen.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/ui/screens/home_screen.dart';
+import 'package:war_house/ui/screens/single_player_screen.dart';
+import 'package:war_house/ui/table/table_screen.dart';
 
 import '../support/app_harness.dart';
 import '../support/table_harness.dart';
@@ -14,7 +14,8 @@ void main() {
 
   Future<void> openSetup(WidgetTester tester) async {
     await pumpApp(tester);
-    await tapOn(tester, control(RegExp('^Single player')));
+    await tapOn(tester, control('Single player'));
+    await tapOn(tester, control('Poker'));
     expect(find.byType(SinglePlayerScreen), findsOneWidget);
   }
 
@@ -42,7 +43,8 @@ void main() {
     testWidgets('$preset, three minutes of play', (tester) async {
       useShape(tester, const Size(390, 844));
       final services = await pumpApp(tester);
-      await tapOn(tester, control(RegExp('^Single player')));
+      await tapOn(tester, control('Single player'));
+      await tapOn(tester, control('Poker'));
       await tapOn(tester, control(RegExp('^$preset')));
       await tapOn(tester, control('Deal me in'));
       expect(find.byType(TableScreen), findsOneWidget);

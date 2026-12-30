@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import '../core/game_config.dart';
+import '../core/room_rules.dart';
 import '../core/table_view.dart';
 import 'lan_io.dart' if (dart.library.js_interop) 'lan_web.dart' as lan_net;
 import 'online.dart';
@@ -31,7 +31,7 @@ abstract final class Multiplayer {
   static Future<HostedRoom> host({
     required PlayerInfo me,
     required String roomName,
-    required GameConfig config,
+    required RoomRules config,
     bool lan = true,
     bool internet = true,
     String signalingUrl = defaultSignalingUrl,
@@ -94,5 +94,5 @@ abstract final class Multiplayer {
   /// A secret that is the same each time this device joins this room, so a
   /// restarted app gets its seat back, but useless to a host elsewhere.
   static String _key(PlayerInfo me, String room) =>
-      sha256.convert(utf8.encode('velvet-river|${me.id}|$room')).toString();
+      sha256.convert(utf8.encode('war-house|${me.id}|$room')).toString();
 }

@@ -29,8 +29,10 @@ async function useBroker(app, address) {
 }
 
 /** Opens a room and returns its code once friends can join. */
-async function hostRoom(app) {
-  await app.tap(/^Multiplayer/);
+async function hostRoom(app, game = 'Poker') {
+  await app.tap('Multiplayer');
+  await app.shot('games');
+  await app.tap(game);
   await app.tap(/^Host a game/);
   await app.tap('Open the room');
   const code = (await app.waitFor(/^Room code( \w){6}$/)).label
@@ -42,27 +44,30 @@ async function hostRoom(app) {
 }
 
 async function joinWithCode(app, code) {
-  await app.tap(/^Multiplayer/);
+  await app.tap('Multiplayer');
+  await app.tap('Join with a code');
   await app.type(code);
   await app.tap('Join');
 }
 
 /** A host and a guest at the same table. */
-async function startGame(test, { broker } = {}) {
+async function startGame(test, { broker, game = 'Poker' } = {}) {
   const host = await open(test, 'host', DESKTOP);
   const guest = await open(test, 'guest', PHONE);
   if (broker) {
     await useBroker(host, broker);
     await useBroker(guest, broker);
   }
-  const code = await hostRoom(host);
+  const code = await hostRoom(host, game);
   await joinWithCode(guest, code);
   await guest.waitFor('Waiting for the host to start the game.', { seconds: 40 });
   await guest.shot('lobby');
   await host.waitFor(/^Players \(2 of/);
   await host.tap('Start game');
-  await host.seat();
-  await guest.seat();
+  if (game === 'Poker') {
+    await host.seat();
+    await guest.seat();
+  }
   return { host, guest, code };
 }
 
@@ -76,7 +81,8 @@ async function foreignCards(app) {
 async function fullRing(test, name, shape) {
   const app = await open(test, name, shape);
   await app.shot('home');
-  await app.tap(/^Single player/);
+  await app.tap('Single player');
+  await app.tap('Poker');
   await app.shot('setup');
   await app.tap(/^Full ring/);
   await app.tap('Deal me in');
@@ -91,7 +97,8 @@ const tests = {
   async single(test) {
     const app = await open(test, 'single', PHONE);
     await app.shot('home');
-    await app.tap(/^Single player/);
+    await app.tap('Single player');
+  await app.tap('Poker');
     await app.shot('setup');
     await app.tap(/^Casual/);
     await app.tap('Fast');
@@ -131,6 +138,35 @@ const tests = {
   sideways: (test) => fullRing(test, 'sideways', SIDEWAYS),
   desktop: (test) => fullRing(test, 'desktop', DESKTOP),
 
+  /** Rounds of blackjack, one of them interrupted by closing the page. */
+  async blackjack(test) {
+    const app = await open(test, 'blackjack', PHONE);
+    await app.tap('Single player');
+    await app.tap('Blackjack');
+    let reloaded = false;
+    for (let round = 0; round < 4; round++) {
+      await app.tap(/^Deal for/);
+      for (;;) {
+        const button = await app.waitFor(/^(Stand|No, thanks|Go on|Deal for|New stake)/, {
+          role: 'button',
+        });
+        if (/^(Deal|New)/.test(button.label)) break;
+        if (button.label === 'Stand' && !reloaded) {
+          reloaded = true;
+          const hand = (await app.waitFor(/^Your hand/)).label;
+          await app.reload();
+          await app.tap('Single player');
+    await app.tap('Blackjack');
+          assert.equal((await app.waitFor(/^Your hand/)).label, hand);
+        }
+        await app.tap(button.label);
+        await sleep(300);
+      }
+      await app.shot(`round-${round + 1}`);
+    }
+    assert.ok(reloaded, 'no round was interrupted');
+  },
+
   /** Two browsers with nothing in common but a room code. */
   async online(test) {
     const { host, guest } = await startGame(test);
@@ -160,6 +196,53 @@ const tests = {
     await guest.shot('ended');
     await guest.tap('Back to menu');
     await guest.waitFor(/^Multiplayer/);
+  },
+
+  /** A whole blackjack duel, and the beginning of a rematch. */
+  async duel(test) {
+    const { host, guest } = await startGame(test, { game: 'Blackjack' });
+    const players = [host, guest];
+    const end = Date.now() + 240000;
+    let checked = 0;
+    let rounds = 0;
+    while (!(await host.find('Back to menu', { role: 'button' }))) {
+      assert.ok(Date.now() < end, 'a duel takes less than four minutes');
+      for (const app of players) {
+        const button = await app.find(/^(Bet [\d,]+$|Stand)/, { role: 'button' });
+        if (!button) continue;
+        if (button.label.startsWith('Stand')) {
+          // Whoever still decides must not see the dealer's second card.
+          const dealer = await app.find(/^Dealer:/);
+          if (dealer && (await app.find(/^Stand/, { role: 'button' }))) {
+            assert.equal(dealer.label.match(/ of /g).length, 1, dealer.label);
+            checked++;
+          }
+          if (checked === 1) await app.shot('playing');
+        } else {
+          if (app === host) rounds++;
+          await app.shot(`betting-${rounds}`);
+          // The guest ends it early.
+          if (app === guest && rounds > 5) await app.tap('All in');
+        }
+        await app.tap(/^(Bet [\d,]+$|Stand)/, { role: 'button' }).catch(() => {});
+      }
+      await sleep(150);
+    }
+    assert.ok(checked > 2, `looked at the dealer only ${checked} times`);
+    const verdict = /^(You win|A draw|.+ wins)$/;
+    await guest.waitFor(verdict);
+    const [a, b] = [await host.waitFor(verdict), await guest.waitFor(verdict)];
+    if (a.label !== 'A draw') assert.notEqual(a.label === 'You win', b.label === 'You win');
+    await host.shot('result');
+    await guest.shot('result');
+
+    await host.tap('Play again');
+    await host.waitFor('Round 1 of 10');
+    await guest.waitFor('Round 1 of 10');
+    await guest.tap('Menu');
+    await guest.tap('Leave the table');
+    await guest.tap('Leave');
+    await host.waitFor('You win');
   },
 
   /** A guest whose page is reloaded in the middle of a hand. */

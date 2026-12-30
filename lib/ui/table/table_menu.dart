@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
 import '../../app/motion.dart';
 import '../../app/theme.dart';
 import '../../core/game_config.dart';
 import '../../core/table_view.dart';
-import '../../game/table_session.dart';
-import '../../services/haptics.dart';
 import '../format.dart';
 import '../screens/how_to_play_screen.dart';
 import '../screens/settings_screen.dart';
@@ -15,9 +11,8 @@ import '../widgets/asset_image.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/game_config_editor.dart';
-import '../widgets/pressable.dart';
-import 'emotes.dart';
 import 'table_controller.dart';
+import 'table_parts.dart';
 
 /// Blinds, ante and when they go up.
 class BlindsInfo extends StatelessWidget {
@@ -59,7 +54,7 @@ class BlindsInfo extends StatelessWidget {
         children: [
           Text(
             '${Chips.compact(view.smallBlind)} / ${Chips.compact(view.bigBlind)}',
-            style: Type.number.copyWith(fontSize: 17 * scale),
+            style: Type.figure.copyWith(fontSize: 17 * scale),
           ),
           for (final line in centred ? [detail.join('  ·  ')] : detail)
             Text(
@@ -116,16 +111,16 @@ class _Menu extends StatelessWidget {
       shrinkWrap: true,
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
-        if (session.roomCode.isNotEmpty) _RoomCode(session.roomCode),
+        if (session.roomCode.isNotEmpty) RoomCodeItem(session.roomCode),
         if (session.isHost && !view.gameOver)
-          _Item(
+          MenuItem(
             view.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
             view.paused ? 'Resume' : 'Pause the game',
             detail: session.isMultiplayer ? 'For everybody' : null,
             onTap: () => then(() => session.setPaused(!view.paused)),
           ),
         if (hero != null && !hero.busted && !view.gameOver)
-          _Item(
+          MenuItem(
             hero.sittingOut ? Icons.event_seat_rounded : Icons.coffee_rounded,
             hero.sittingOut ? "I'm back" : 'Sit out',
             detail: hero.sittingOut
@@ -135,7 +130,7 @@ class _Menu extends StatelessWidget {
                 : 'Skip hands until you return',
             onTap: () => then(() => session.setSittingOut(!hero.sittingOut)),
           ),
-        _Item(
+        MenuItem(
           Icons.groups_rounded,
           'Players',
           detail: session.isHost && session.isMultiplayer
@@ -152,20 +147,20 @@ class _Menu extends StatelessWidget {
             ),
           ),
         ),
-        _Item(
+        MenuItem(
           Icons.menu_book_rounded,
           'How to play',
           onTap: () => then(() => table.push(const HowToPlayScreen())),
         ),
-        _Item(
+        MenuItem(
           Icons.settings_rounded,
           'Settings',
           onTap: () => then(() => table.push(const SettingsScreen())),
         ),
-        _Item(
+        MenuItem(
           Icons.logout_rounded,
           'Leave the table',
-          color: Brand.garnetHi,
+          color: Brand.danger,
           onTap: () => then(onLeave),
         ),
         Padding(
@@ -175,72 +170,6 @@ class _Menu extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Item extends StatelessWidget {
-  const _Item(
-    this.icon,
-    this.title, {
-    required this.onTap,
-    this.detail,
-    this.color = Brand.ivory,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? detail;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    label: detail == null ? title : '$title. $detail',
-    scaleOnPress: false,
-    builder: (context, state) => Container(
-      color: state.active ? Brand.slateHi : Brand.slate,
-      constraints: const BoxConstraints(minHeight: 54),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: Gap.l),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.labelLarge!
-                      .copyWith(color: color, fontSize: 16),
-                ),
-                if (detail != null) Text(detail!, style: Type.caption),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _RoomCode extends StatelessWidget {
-  const _RoomCode(this.code);
-  final String code;
-
-  @override
-  Widget build(BuildContext context) => _Item(
-    Icons.vpn_key_rounded,
-    'Room code $code',
-    detail: 'Tap to copy',
-    color: Brand.brassHi,
-    onTap: () {
-      Clipboard.setData(ClipboardData(text: code)).ignore();
-      Navigator.of(context).pop();
-      showMessage(context, 'Code copied');
-    },
-  );
 }
 
 class _Players extends StatelessWidget {
@@ -290,7 +219,7 @@ class _Players extends StatelessWidget {
                   AppIconButton(
                     Icons.person_remove_rounded,
                     label: 'Remove ${seat.player.name}',
-                    color: Brand.garnetHi,
+                    color: Brand.danger,
                     onTap: () => _remove(context, seat),
                   ),
               ],
@@ -314,49 +243,4 @@ class _Players extends StatelessWidget {
       controller.session.kick(seat.index);
     }
   }
-}
-
-/// Lets the player pick a reaction.
-Future<void> showEmotePicker(BuildContext context, TableController table) =>
-    showSidePanel<void>(
-      context,
-      title: 'Reactions',
-      builder: (context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 4,
-          runSpacing: 4,
-          children: [
-            for (final emote in Emote.values)
-              Pressable(
-                onTap: () {
-                  context.read<Haptics>().light();
-                  table.sendEmote(emote);
-                  Navigator.of(context).pop();
-                },
-                label: emote.text,
-                sound: false,
-                focusRadius: 24,
-                builder: (context, state) => Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 7,
-                  ),
-                  child: AnimatedScale(
-                    scale: state.active ? 1.05 : 1,
-                    duration: const Duration(milliseconds: 100),
-                    child: EmoteBubble(emote, scale: 1.2),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-
-/// Whether the session has a link that can still be used.
-extension SessionLink on TableSession {
-  bool get isEnded => status == SessionStatus.ended;
-  bool get isReconnecting => status == SessionStatus.reconnecting;
 }

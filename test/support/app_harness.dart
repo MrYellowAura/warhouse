@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/app/app.dart';
-import 'package:velvet_river/app/services.dart';
-import 'package:velvet_river/services/store.dart';
-import 'package:velvet_river/ui/screens/home_screen.dart';
+import 'package:war_house/app/app.dart';
+import 'package:war_house/app/services.dart';
+import 'package:war_house/services/store.dart';
+import 'package:war_house/ui/screens/home_screen.dart';
 
 /// Every shape the app must fit, in logical pixels.
 const screenSizes = [
@@ -55,9 +55,7 @@ Future<AppServices> pumpApp(
 }) async {
   final services = AppServices(store ?? Store.memory());
   prepare?.call(services);
-  await tester.pumpWidget(
-    VelvetRiverApp(services: services, joinCode: joinCode),
-  );
+  await tester.pumpWidget(WarHouseApp(services: services, joinCode: joinCode));
   if (screen != null) {
     tester
         .state<NavigatorState>(find.byType(Navigator))

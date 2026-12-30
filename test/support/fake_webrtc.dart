@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// mangled on the way, the data channel never opens, as in real life.
 class FakeWebRtc {
   FakeWebRtc.install() {
+    // The only platform that still uses the plugin.
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     _messenger
       ..setMockMethodCallHandler(_methods, _handle)
       ..setMockStreamHandler(
@@ -36,7 +39,10 @@ class FakeWebRtc {
     }
   }
 
-  void uninstall() => _messenger.setMockMethodCallHandler(_methods, null);
+  void uninstall() {
+    debugDefaultTargetPlatformOverride = null;
+    _messenger.setMockMethodCallHandler(_methods, null);
+  }
 
   Future<Object?> _handle(MethodCall call) async {
     final arguments = call.arguments;

@@ -1,9 +1,20 @@
 import 'package:audioplayers/audioplayers.dart';
 
+import 'native_library.dart';
+import 'effects_desktop.dart';
+import 'music_plugin.dart';
 import 'quietly.dart';
 import 'sfx.dart';
 
-EffectPlayer createEffectPlayer() => _NativeEffects();
+EffectPlayer createEffectPlayer() =>
+    usesDesktopNative ? DesktopEffects() : _NativeEffects();
+
+MusicPlayer createMusicPlayer() =>
+    usesDesktopNative ? DesktopMusic() : PluginMusic();
+
+Future<void> prepareAudio() async {
+  if (!usesDesktopNative) await mixWithOthers();
+}
 
 class _NativeEffects implements EffectPlayer {
   final Map<Sfx, _Voices> _voices = {};

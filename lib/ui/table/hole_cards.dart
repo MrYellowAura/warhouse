@@ -215,18 +215,18 @@ class WinningCard extends StatelessWidget {
               ? const Color(0x80081012)
               : const Color(0x00081012),
           border: Border.all(
-            color: wins ? Brand.brass : Brand.brass.withValues(alpha: 0),
+            color: wins ? Felt.brass : Felt.brass.withValues(alpha: 0),
             width: max(2, width * 0.045),
           ),
         ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(width * 0.085),
-          boxShadow: [
+          boxShadow: softShadow(
             BoxShadow(
-              color: Brand.brass.withValues(alpha: wins ? 0.7 : 0),
+              color: Felt.brass.withValues(alpha: wins ? 0.7 : 0),
               blurRadius: width * 0.28,
             ),
-          ],
+          ),
         ),
         child: child,
       ),

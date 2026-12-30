@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -13,12 +14,12 @@ import 'table_controller.dart';
 
 /// The short text on a seat: last action, result or absence.
 class SeatTag {
-  const SeatTag(this.text, this.background, [this.foreground = Brand.ivory]);
+  const SeatTag(this.text, this.background, [this.foreground = Felt.ivory]);
   final String text;
   final Color background;
   final Color foreground;
 
-  static const _neutral = Color(0xFF2D434C);
+  static const _neutral = Color(0xFF4B3A40);
   static const _call = Color(0xFF1F6B60);
 
   /// [namesHand] is false where the hand is named elsewhere.
@@ -30,14 +31,14 @@ class SeatTag {
   }) {
     final complete = view.phase == HandPhase.complete;
     if (complete && payout == Payout.paid && seat.won > 0) {
-      return SeatTag('+${Chips.short(seat.won)}', Brand.brass, Brand.onBrass);
+      return SeatTag('+${Chips.short(seat.won)}', Felt.brass, Felt.onBrass);
     }
-    if (!seat.connected) return const SeatTag('Offline', Brand.garnet);
+    if (!seat.connected) return const SeatTag('Offline', Felt.garnet);
     if (complete && seat.handLabel.isNotEmpty) {
       if (!namesHand) return null;
       return SeatTag(seat.handLabel.split(',').first, _neutral);
     }
-    if (seat.allIn) return const SeatTag('All-in', Brand.garnet);
+    if (seat.allIn) return const SeatTag('All-in', Felt.garnet);
     if (seat.holdsCards && !complete) {
       switch (seat.lastAction) {
         case ActionType.check:
@@ -47,7 +48,7 @@ class SeatTag {
         case ActionType.raise:
           return SeatTag(
             seat.lastActionWasBet ? 'Bet' : 'Raise',
-            Brand.brassDeep,
+            Felt.brassDeep,
           );
         case ActionType.fold || null:
           break;
@@ -63,13 +64,13 @@ class SeatTag {
       return null;
     }
     if (seat.inHand && seat.folded) {
-      return const SeatTag('Fold', Color(0xFF26343A), Brand.mist);
+      return const SeatTag('Fold', Color(0xFF33272B), Felt.mist);
     }
     if (seat.busted) {
-      return const SeatTag('Out', Color(0xFF26343A), Brand.mist);
+      return const SeatTag('Out', Color(0xFF33272B), Felt.mist);
     }
     if (seat.sittingOut) {
-      return const SeatTag('Away', Color(0xFF26343A), Brand.mist);
+      return const SeatTag('Away', Color(0xFF33272B), Felt.mist);
     }
     return null;
   }
@@ -90,33 +91,28 @@ String describeSeat(TableView view, SeatView seat, SeatTag? tag) {
   ].join(', ');
 }
 
-/// An avatar inside the ring that shows whose turn it is and the time left.
+/// A player's face, which lights up on their turn and when they win.
 class SeatAvatar extends StatelessWidget {
   const SeatAvatar({
     super.key,
     required this.seat,
     required this.size,
-    required this.clock,
+    required this.active,
     required this.wins,
-    required this.paused,
     required this.factor,
   });
 
   final SeatView seat;
-
-  /// Diameter without the ring.
   final double size;
 
-  /// Set while it is this player's turn.
-  final TurnClock? clock;
+  /// It is this player's turn.
+  final bool active;
   final bool wins;
-  final bool paused;
   final double factor;
 
   @override
   Widget build(BuildContext context) {
     final out = !seat.holdsCards || !seat.connected;
-    final ring = size * 0.075;
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -126,14 +122,14 @@ class SeatAvatar extends StatelessWidget {
             duration: const Duration(milliseconds: 220) * factor,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              boxShadow: [
+              boxShadow: softShadow(
                 BoxShadow(
-                  color: wins || clock != null
-                      ? Brand.brass.withValues(alpha: 0.75)
+                  color: wins || active
+                      ? Felt.brass.withValues(alpha: 0.75)
                       : const Color(0x80000000),
-                  blurRadius: size * (wins || clock != null ? 0.34 : 0.16),
+                  blurRadius: size * (wins || active ? 0.34 : 0.16),
                 ),
-              ],
+              ),
             ),
             child: _Faded(
               faded: out && !wins,
@@ -141,21 +137,17 @@ class SeatAvatar extends StatelessWidget {
               child: Avatar(
                 seat.player.avatar,
                 size: size,
-                ring: wins ? Brand.brass : const Color(0xFF3B5058),
+                ring: wins ? Felt.brass : const Color(0xFF5A464C),
                 ringWidth: size * 0.04,
               ),
             ),
           ),
-          if (clock != null)
-            Positioned.fill(
-              child: TurnRing(clock: clock!, width: ring, paused: paused),
-            ),
           if (!seat.connected)
             Positioned.fill(
               child: Icon(
                 Icons.wifi_off_rounded,
                 size: size * 0.45,
-                color: Brand.ivory,
+                color: Felt.ivory,
               ),
             ),
         ],
@@ -201,97 +193,109 @@ class _Faded extends StatelessWidget {
   );
 }
 
-/// Shrinks as time runs out and turns red near the end. Without a time limit
-/// it stays full.
+/// The time left to act, as a ring on the edge of an avatar. It starts full,
+/// empties clockwise from the top, and turns red near the end. Without a time
+/// limit it stays full.
+///
+/// Repaints only when the end of the arc has moved by about a pixel, a few
+/// times a second, rather than on every frame of a turn.
 class TurnRing extends StatefulWidget {
-  const TurnRing({
-    super.key,
-    required this.clock,
-    required this.width,
-    required this.paused,
-  });
+  const TurnRing({super.key, required this.clock, required this.size});
 
   final TurnClock clock;
-  final double width;
-  final bool paused;
+
+  /// Diameter of the avatar it goes around.
+  final double size;
 
   @override
   State<TurnRing> createState() => _TurnRingState();
 }
 
-class _TurnRingState extends State<TurnRing>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _time = AnimationController(vsync: this);
+class _TurnRingState extends State<TurnRing> {
+  final _moved = _Pulse();
+  Timer? _timer;
+  double _pixelRatio = 1;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pixelRatio = MediaQuery.devicePixelRatioOf(context);
     _run();
   }
 
   @override
   void didUpdateWidget(TurnRing old) {
     super.didUpdateWidget(old);
-    if (old.clock != widget.clock || old.paused != widget.paused) _run();
+    if (old.clock != widget.clock || old.size != widget.size) _run();
   }
 
   void _run() {
+    _timer?.cancel();
+    _timer = null;
     final clock = widget.clock;
-    _time.value = 1 - clock.fraction;
-    if (clock.totalMs == 0 || widget.paused) {
-      _time.stop();
-    } else {
-      _time.animateTo(1, duration: Duration(milliseconds: clock.leftMs));
-    }
+    if (!clock.running || clock.leftMs == 0) return;
+    final pixels = max(1, pi * widget.size * _pixelRatio);
+    final step = (clock.totalMs / pixels).round().clamp(33, 250);
+    _timer = Timer.periodic(Duration(milliseconds: step), (timer) {
+      if (clock.leftMs == 0) timer.cancel();
+      _moved.fire();
+    });
   }
 
   @override
   void dispose() {
-    _time.dispose();
+    _timer?.cancel();
+    _moved.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
-      painter: _RingPainter(
-        elapsed: _time,
-        width: widget.width,
-        timed: widget.clock.totalMs > 0,
-      ),
+      size: Size.square(widget.size),
+      painter: TurnRingPainter(widget.clock, repaint: _moved),
     ),
   );
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({
-    required this.elapsed,
-    required this.width,
-    required this.timed,
-  }) : super(repaint: elapsed);
+class _Pulse extends ChangeNotifier {
+  void fire() => notifyListeners();
+}
 
-  final Animation<double> elapsed;
-  final double width;
-  final bool timed;
+class TurnRingPainter extends CustomPainter {
+  const TurnRingPainter(this.clock, {super.repaint});
+
+  final TurnClock clock;
+
+  /// Share of the circle that is still lit.
+  double get left => clock.fraction;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).inflate(width * 0.6);
+    final width = size.shortestSide * 0.085;
+    // Entirely inside the avatar's edge, so that nothing next to it covers it.
+    final rect = (Offset.zero & size).deflate(width / 2);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
-    canvas.drawOval(rect, paint..color = const Color(0xB3101B20));
-    final left = timed ? 1 - elapsed.value : 1.0;
+      ..strokeWidth = width;
+    canvas.drawOval(rect, paint..color = const Color(0xE6120A0D));
+    final left = this.left;
+    if (left <= 0) return;
     final color = left > 0.25
-        ? Brand.brassHi
-        : Color.lerp(const Color(0xFFE5586F), Brand.brassHi, left * 4)!;
-    canvas.drawArc(rect, -pi / 2, -2 * pi * left, false, paint..color = color);
+        ? Felt.brassHi
+        : Color.lerp(const Color(0xFFFF4D5E), Felt.brassHi, left * 4)!;
+    paint
+      ..color = color
+      ..strokeWidth = width * 0.78;
+    if (left >= 1) {
+      canvas.drawOval(rect, paint);
+    } else {
+      canvas.drawArc(rect, -pi / 2, -2 * pi * left, false, paint);
+    }
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.width != width || old.timed != timed || old.elapsed != elapsed;
+  bool shouldRepaint(TurnRingPainter old) => old.clock != clock;
 }
 
 /// The small label with the last action or result.
@@ -307,13 +311,13 @@ class TagPill extends StatelessWidget {
     decoration: ShapeDecoration(
       color: tag.background,
       shape: const StadiumBorder(side: BorderSide(color: Color(0x33FFFFFF))),
-      shadows: const [
-        BoxShadow(
+      shadows: softShadow(
+        const BoxShadow(
           color: Color(0x80000000),
           blurRadius: 3,
           offset: Offset(0, 1),
         ),
-      ],
+      ),
     ),
     child: FittedBox(
       fit: BoxFit.scaleDown,
@@ -360,21 +364,19 @@ class SeatPlate extends StatelessWidget {
       duration: const Duration(milliseconds: 220) * factor,
       padding: padding + EdgeInsets.symmetric(horizontal: 5 * scale),
       decoration: BoxDecoration(
-        color: active || wins
-            ? const Color(0xFF24363C)
-            : const Color(0xF2142127),
+        color: active || wins ? Brand.palette.plateHi : Brand.palette.plate,
         borderRadius: BorderRadius.circular(10 * scale),
         border: Border.all(
-          color: active || wins ? Brand.brass : const Color(0xFF33474F),
+          color: active || wins ? Felt.brass : Brand.palette.plateLine,
           width: active || wins ? 1.6 : 1,
         ),
-        boxShadow: const [
-          BoxShadow(
+        boxShadow: softShadow(
+          const BoxShadow(
             color: Color(0x66000000),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
-        ],
+        ),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -391,7 +393,7 @@ class SeatPlate extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 fontSize: 11.5 * scale,
                 height: 1.2,
-                color: seat.holdsCards ? Brand.ivory : Brand.mist,
+                color: seat.holdsCards ? Felt.ivory : Felt.mist,
               ),
             ),
             CountingText(
@@ -399,7 +401,7 @@ class SeatPlate extends StatelessWidget {
               factor: factor,
               style: Type.number.copyWith(
                 fontSize: 15 * scale,
-                color: seat.holdsCards ? Brand.brassHi : Brand.mist,
+                color: seat.holdsCards ? Felt.brassHi : Felt.mist,
               ),
             ),
           ],
@@ -422,7 +424,7 @@ class DealerButton extends StatelessWidget {
     fallback: DecoratedBox(
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        color: Brand.ivory,
+        color: Felt.ivory,
       ),
       child: Center(
         child: Text(
@@ -430,7 +432,7 @@ class DealerButton extends StatelessWidget {
           textScaler: TextScaler.noScaling,
           style: Type.number.copyWith(
             fontSize: size * 0.6,
-            color: Brand.onBrass,
+            color: Felt.onBrass,
           ),
         ),
       ),

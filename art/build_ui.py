@@ -1,6 +1,6 @@
 """Backgrounds and illustrations for the menus, plus the store feature graphic.
 
-Usage: python3 art/build_ui.py [home] [modes] [spots] [store]
+Usage: python3 art/build_ui.py [modes] [spots] [store]
 """
 import base64
 import sys
@@ -8,7 +8,7 @@ import sys
 import numpy as np
 
 import build_avatars as av
-from vrlib import *
+from whlib import *
 
 
 def embed(path):
@@ -33,134 +33,6 @@ def dither(im, amount=1.6, seed=1):
     a = np.asarray(im.convert("RGB"), float)
     g = np.random.default_rng(seed).normal(0, amount, a.shape[:2])[..., None]
     return Image.fromarray(np.clip(a + g, 0, 255).round().astype(np.uint8), "RGB")
-
-
-# ---------------------------------------------------------------- home: a night river seen between velvet curtains
-def home(w, h):
-    rng = np.random.default_rng(11)
-    por = h > w
-    hy = h * (.50 if por else .52)              # horizon
-    d = lin("sky", [(0, "#081014"), (.55, "#0D1D23"), (1, "#1C3E42")])
-    d += lin("rv", [(0, "#5E9B92"), (.10, "#2C6F67"), (.45, "#134E49"), (1, "#0A2A2A")])
-    d += rad("glow", [(0, "#F2CD7E", .34), (.4, "#D9A441", .11), (1, "#D9A441", 0)])
-    d += rad("vig", [(0, "#050A0D", 0), (.62, "#050A0D", .06), (1, "#050A0D", .78)], .5, .5, .74)
-    for i, s in ((1, 2), (2, 14), (3, 46)):
-        d += '<filter id="f%d" x="-60%%" y="-60%%" width="220%%" height="220%%"><feGaussianBlur stdDeviation="%g"/></filter>' % (i, s)
-    o = P("M0 0H%gV%gH0Z" % (w, h), "url(#sky)")
-    # stars, only in the upper sky
-    for _ in range(90 if por else 110):
-        x, y = rng.uniform(0, w), rng.uniform(0, hy * .72)
-        o += '<circle cx="%.1f" cy="%.1f" r="%.2f" fill="#F6EFDF" opacity="%.2f"/>' % (x, y, rng.uniform(.8, 2.1), rng.uniform(.12, .5) * (1 - y / hy))
-    # moon, low and veiled
-    mx, my, mr = (w * .655, h * .155, w * .052) if por else (w * .70, h * .20, h * .052)
-    o += '<circle cx="%g" cy="%g" r="%g" fill="url(#glow)"/>' % (mx, my, mr * 7)
-    o += '<circle cx="%g" cy="%g" r="%g" fill="#F3DDA6" opacity=".80"/>' % (mx, my, mr)
-    for dx, dy, r in ((-.3, -.2, .2), (.25, .15, .28), (-.05, .5, .14), (.4, -.4, .12)):
-        o += '<circle cx="%g" cy="%g" r="%g" fill="#C9A765" opacity=".35"/>' % (mx + dx * mr, my + dy * mr, r * mr)
-    # hills, far to near
-    def hill(base, amp, col, seed, op=1):
-        r = np.random.default_rng(seed)
-        ph, fr = r.uniform(0, 6.3, 4), np.array([1.3, 2.7, 5.1, 9.7]) * (1 if por else 1.7)
-        pts = []
-        for i in range(121):
-            x = i / 120
-            y = base - amp * sum(a * math.sin(f * x * 6.283 * .5 + q) for a, f, q in zip((.6, .3, .12, .05), fr, ph)) - amp * abs(x - .5) * 1.1
-            pts.append("%.1f %.1f" % (x * w, y))
-        return P("M" + "L".join(pts) + "L%g %gL0 %gZ" % (w, h, h), col, 'opacity="%g"' % op)
-    u = h if por else h * 1.5
-    o += '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="#3F7F79" opacity=".34" filter="url(#f3)"/>' % (w / 2, hy, w * .55, u * .045)
-    o += hill(hy - u * .012, u * .040, "#17363B", 4)
-    o += '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="#4C8A82" opacity=".20" filter="url(#f3)"/>' % (w / 2, hy + u * .012, w * .5, u * .02)
-    o += hill(hy + u * .008, u * .030, "#10292E", 9)
-    o += P("M0 %gH%gV%gH0Z" % (hy + u * .012, w, h), "#0D2226")
-    # the river
-    T = np.linspace(0, 1, 160)
-    top = hy + u * .012
-    ys = top + (h * 1.02 - top) * T ** 1.55
-    c = w * (.5 + (.13 if por else .10) * np.sin(T * 8.2 + .4) * (1 - T) ** .8 * (.25 + T ** .5))
-    hw = w * ((.012 if por else .008) + (.52 if por else .40) * T ** 1.9)
-    left, right = c - hw, c + hw
-    path = "M" + "L".join("%.1f %.1f" % p for p in zip(left, ys)) + "L" + "L".join("%.1f %.1f" % p for p in zip(right[::-1], ys[::-1])) + "Z"
-    o += P(path, "#3E8B81", 'opacity=".30" filter="url(#f2)"')
-    d += '<clipPath id="rc"><path d="%s"/></clipPath>' % path
-    d = d.replace('id="rv" x1="0" y1="0" x2="0" y2="1" ', 'id="rv" gradientUnits="userSpaceOnUse" x1="0" y1="%g" x2="0" y2="%g" ' % (top, h))
-    o += P(path, "url(#rv)")
-    s = ""
-    # current lines that follow the banks
-    for k in range(17):
-        q = (k + .5) / 17 * 2 - 1
-        pts = ["%.1f %.1f" % (c[i] + hw[i] * q, ys[i]) for i in range(6, 160)]
-        s += S("M" + "L".join(pts), "#8FD0C4", 1.8, 'opacity="%.2f"' % (.05 + .07 * (k % 3 == 0)))
-    # moonlight broken on the water
-    for i in range(150):
-        t = rng.uniform(.02, 1) ** .8
-        j = int(t * 159)
-        off = rng.normal(0, .26)
-        if abs(off) > .8:
-            continue
-        ln = (7 + 85 * t) * rng.uniform(.4, 1.1)
-        x, y = c[j] + hw[j] * off, ys[j]
-        s += P(el(x, y, ln, .9 + 2.6 * t), BRASS_HI, 'opacity="%.2f"' % (rng.uniform(.10, .42) * (1 - .72 * t)))
-    o += '<g clip-path="url(#rc)">%s</g>' % s
-    # reeds on the banks
-    for sd in (-1, 1):
-        for i in range(34):
-            j = int(rng.uniform(.30, .72) * 159)
-            x = (left if sd < 0 else right)[j] + sd * rng.uniform(-4, w * .09)
-            ln = (u * .012 + u * .075 * T[j]) * rng.uniform(.6, 1.1)
-            b = rng.normal(0, .16) * ln
-            o += S("M%.1f %.1fQ%.1f %.1f %.1f %.1f" % (x, ys[j] + 6, x + b * .3, ys[j] - ln * .6, x + b, ys[j] - ln), "#0A1B1E", 2 + 3 * T[j])
-    # curtains
-    def curtain(sd):
-        X = lambda v: w / 2 + sd * v
-        half = w / 2
-        n = 9
-        tie = h * (.60 if por else .64)
-        wt, wm, wb = (w * .235, w * .075, w * .165) if por else (w * .20, w * .065, w * .15)
-        g = ""
-        edge = lambda f, y: None
-        def wid(y):
-            if y < tie:
-                t = y / tie
-                return wm + (wt - wm) * (1 - t ** 2.6) ** .9
-            t = (y - tie) / (h - tie)
-            return wm + (wb - wm) * (1 - (1 - t) ** 2.4)
-        Y = np.linspace(0, h, 70)
-        W_ = [wid(y) for y in Y]
-        shape = "M%.1f 0" % X(half + 4) + "".join("L%.1f %.1f" % (X(half - q), y) for q, y in zip(W_, Y)) + "L%.1f %.1fZ" % (X(half + 4), h)
-        i = "cu%d" % (sd + 1)
-        nonlocal d
-        d += '<clipPath id="%s"><path d="%s"/></clipPath>' % (i, shape)
-        g += P(shape, "#000000", 'opacity=".55" filter="url(#f2)"')
-        g += P(shape, "#290D17")
-        f = ""
-        for k in range(n):
-            for (a, b, col, op) in ((0, .5, "#481726", .85), (.5, 1, "#1C0910", .75)):
-                p0 = [(X(half - q * (k + a) / n * 1.0), y) for q, y in zip(W_, Y)]
-                p1 = [(X(half - q * (k + b) / n * 1.0), y) for q, y in zip(W_, Y)]
-                f += P("M" + "L".join("%.1f %.1f" % p for p in p0) + "L" + "L".join("%.1f %.1f" % p for p in reversed(p1)) + "Z", col, 'opacity="%g"' % op)
-        g += '<g clip-path="url(#%s)"><g filter="url(#f%d)">%s</g></g>' % (i, 4, f)
-        g += S("M" + "L".join("%.1f %.1f" % (X(half - q + 1.5), y) for q, y in zip(W_, Y)), "#6E2D3D", 2.6, 'opacity=".55"')
-        # brass rope
-        r = wm * 1.02
-        for dy, sw, col in ((0, h * .0125, "#5E3D12"), (0, h * .0085, BRASS), (-h * .002, h * .0022, BRASS_HI)):
-            g += S("M%.1f %.1fQ%.1f %.1f %.1f %.1f" % (X(half + 6), tie - h * .012 + dy, X(half - r * .55), tie + h * .012 + dy, X(half - r), tie - h * .003 + dy), col, sw)
-        return g
-    d += '<filter id="f4" x="-10%%" y="-5%%" width="120%%" height="110%%"><feGaussianBlur stdDeviation="%g"/></filter>' % (w * (.0045 if por else .0026))
-    o += curtain(-1) + curtain(1)
-    # pelmet with a brass fringe
-    ph = h * (.030 if por else .042)
-    n = 8 if por else 13
-    sw = w / n
-    pel = "M0 0H%g V%g" % (w, ph) + "".join("Q%.1f %.1f %.1f %.1f" % (w - (i + .5) * sw, ph * 2.15, w - (i + 1) * sw, ph) for i in range(n)) + "Z"
-    d += lin("pl", [(0, "#1A0810"), (1, "#3A121E")])
-    o += P(pel, "#000000", 'opacity=".5" filter="url(#f2)"') + P(pel, "url(#pl)")
-    o += S("M%g %g" % (w, ph) + "".join("Q%.1f %.1f %.1f %.1f" % (w - (i + .5) * sw, ph * 2.15, w - (i + 1) * sw, ph) for i in range(n)), "#B98534", 3.4 if por else 3.8, 'opacity=".8"')
-    # settle everything behind the interface
-    d += rad("calm", [(0, "#081013", .5), (.55, "#081013", .3), (1, "#081013", 0)])
-    o += '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="url(#calm)"/>' % (w / 2, h * .5, w * .46, h * .42)
-    o += P("M0 0H%gV%gH0Z" % (w, h), "url(#vig)")
-    return svg(w, h, o, d)
 
 
 # ---------------------------------------------------------------- shared props
@@ -226,7 +98,7 @@ def table_front(w, h, y, felt_c, fd):
 # ---------------------------------------------------------------- mode cards
 def mode_single():
     w, h = 800, 600
-    d, o = room(w, h, "#1D4A48")
+    d, o = room(w, h, "#54202E")
     d += LAMP_DEFS
     o += P("M400 84L20 600H780Z", "url(#cone)", 'filter="url(#s20)"')
     for n, x, y, s, fl in (("bruno", 180, 62, .98, 0), ("olive", 620, 62, .98, 0), ("vera", 400, 48, .96, 0)):
@@ -239,7 +111,7 @@ def mode_single():
     # their cards, the board, your hand
     for x, y, r in ((176, 408, -13), (206, 402, 5), (386, 382, -5), (414, 382, 5), (594, 402, -5), (624, 408, 13)):
         o += '<g transform="translate(%g %g) scale(1 .62) rotate(%g)"><image href="%s" x="-24" y="-33.600" width="48" height="67.200"/></g>' % (
-            x, y, r, embed(ASSETS / "cards/backs/garnet.webp"))
+            x, y, r, embed(ASSETS / "cards/backs/brass.webp"))
     o += stack(100, 118, 482, 4, .40) + stack(5, 176, 500, 3, .40) + stack(1000, 690, 482, 5, .40) + stack(25, 630, 500, 2, .40)
     o += cardimg("ah", 352, 540, 132, -11) + cardimg("ks", 446, 540, 132, 9)
     return svg(w, h, o, d)
@@ -263,10 +135,10 @@ def phone(x, y, rot, who, bg, uid, s=1.):
 
 def mode_multi():
     w, h = 800, 600
-    d, o = room(w, h, "#22405E")
+    d, o = room(w, h, "#2E2446")
     d += LAMP_DEFS
     # table glow
-    d2, t = table_front(w, h, 392, "#1C6058", d)
+    d2, t = table_front(w, h, 392, "#7A2338", d)
     d = d2
     o += t
     # signal arcs that hand cards across
@@ -284,6 +156,40 @@ def mode_multi():
     return svg(w, h, o, d)
 
 
+def game_poker():
+    """A royal flush under the lamp, on the burgundy cloth."""
+    w, h = 800, 600
+    d, o = room(w, h, "#5A1F30")
+    d += LAMP_DEFS
+    o += P("M400 84L-20 600H820Z", "url(#cone)", 'filter="url(#s20)"')
+    d, t = table_front(w, h, 300, FELT_HI, d)
+    o += t + lamp(400, 58, 1.05, 120)
+    o += stack(1000, 112, 392, 5, .62) + stack(100, 196, 436, 3, .62) + stack(25000, 690, 392, 6, .62) + stack(25, 606, 436, 4, .62)
+    for i, c in enumerate(("ts", "js", "qs", "ks", "as")):
+        k = i - 2
+        o += cardimg(c, 400 + k * 88, 318 + k * k * 11, 156, k * 10)
+    return svg(w, h, o, d)
+
+
+def game_blackjack():
+    """Silas deals: an ace and a king against his ten."""
+    w, h = 800, 600
+    d, o = room(w, h, "#23402F")
+    d += LAMP_DEFS
+    o += P("M400 84L20 600H780Z", "url(#cone)", 'filter="url(#s20)"')
+    bd, bb = bust("silas")
+    d += bd
+    o += '<g transform="translate(%g %g) scale(%g)">%s</g>' % (400 - 160 * 1.12, 34, 1.12, bb)
+    d, t = table_front(w, h, 336, "#1F6A46", d)
+    o += t + lamp(400, 40, .86, 120)
+    o += cardimg("th", 362, 398, 66, -4)
+    o += '<g transform="translate(436 398) rotate(4)"><rect x="-30" y="-39" width="66" height="92.400" rx="5" fill="#000" opacity=".35" filter="url(#s6)"/>'
+    o += '<image href="%s" x="-33" y="-46.200" width="66" height="92.400"/></g>' % embed(ASSETS / "cards/backs/garnet.webp")
+    o += stack(100, 150, 500, 5, .55) + stack(25, 232, 530, 3, .55) + stack(1000, 650, 500, 4, .55) + stack(5, 570, 530, 2, .55)
+    o += cardimg("as", 354, 538, 136, -9) + cardimg("kh", 450, 538, 136, 8)
+    return svg(w, h, o, d)
+
+
 # ---------------------------------------------------------------- spot art
 def trophy():
     d = lin("cup", [(0, "#8E611C"), (.22, "#F8DE9C"), (.45, "#E1AE49"), (.72, "#B27A28"), (1, "#7A5016")], 0, 0, 1, 0)
@@ -296,9 +202,9 @@ def trophy():
     for i in range(9):
         t = math.radians(118 + i * 15.5)
         x, y = 256 + 196 * math.cos(t), 238 + 196 * math.sin(t)
-        lv += leaf(x, y, 52, math.degrees(t) + 62, "#2F8475" if i % 2 else "#3D9B8A", .30) + leaf(x, y, 46, math.degrees(t) + 128, "#1F675C", .30)
+        lv += leaf(x, y, 52, math.degrees(t) + 62, "#5B7F3F" if i % 2 else "#76994F", .30) + leaf(x, y, 46, math.degrees(t) + 128, "#43602F", .30)
     pts = "L".join("%.1f %.1f" % (256 + 196 * math.cos(math.radians(a)), 238 + 196 * math.sin(math.radians(a))) for a in range(100, 250, 4))
-    lv = S("M" + pts, "#1F675C", 5) + lv
+    lv = S("M" + pts, "#43602F", 5) + lv
     o += lv + '<g transform="translate(512 0) scale(-1 1)">%s</g>' % lv
     o += P(el(256, 470, 130, 16), "#000", 'opacity=".45" filter="url(#s6)"')
     # handles
@@ -311,7 +217,7 @@ def trophy():
     o += P("M172 110C176 200 194 262 222 294C196 268 160 214 160 110Z", "#FFFFFF", 'opacity=".45"')
     o += P(el(256, 96, 112, 21), "#8E611C") + P(el(256, 94, 112, 20), "#F6D88F") + P(el(256, 96, 99, 14.5), "url(#cupi)")
     o += '<ellipse cx="256" cy="330" rx="34" ry="11" fill="#F0C766"/><ellipse cx="256" cy="333" rx="34" ry="10" fill="#B27A28"/>'
-    dm, m = mark(256, 200, 128, "tm", "#14353A", "#F9E4AE", 3.4, None)
+    dm, m = mark(256, 200, 128, "tm", "#4A1320", "#F9E4AE", 3.4)
     d += dm
     o += '<circle cx="256" cy="200" r="80" fill="#C68F36" opacity=".55"/><circle cx="256" cy="200" r="80" fill="none" stroke="#8E611C" stroke-width="4"/><circle cx="256" cy="200" r="73" fill="none" stroke="#FBE7B2" stroke-width="2.500"/>' + m
     # plinth
@@ -328,7 +234,7 @@ def trophy():
 
 def empty_lan():
     d = LAMP_DEFS
-    d += rad("tf", [(0, "#2E8476"), (.6, FELT_HI), (1, "#0C3B37")], .5, .35, .7) + lin("tr", [(0, "#6B4630"), (1, "#24150E")])
+    d += rad("tf", [(0, light(FELT_HI, .15)), (.6, FELT_HI), (1, "#3D0D1A")], .5, .35, .7) + lin("tr", [(0, "#6B4630"), (1, "#24150E")])
     d += lin("leg", [(0, "#2A1A12"), (.4, "#5E3D2A"), (1, "#1C110B")], 0, 0, 1, 0) + lin("ch", [(0, "#8A2C42"), (1, "#571A2A")])
     o = P(el(256, 452, 196, 26), "#000", 'opacity=".42" filter="url(#s6)"')
     o += P("M256 112L70 452H442Z", "url(#cone)", 'filter="url(#s6)"')
@@ -363,14 +269,14 @@ def empty_lan():
 def feature():
     """Play Store feature graphic."""
     w, h = 1024, 500
-    d, o = room(w, h, "#17403F")
+    d, o = room(w, h, "#4B1B28")
     d += LAMP_DEFS
     o += P("M735 60L430 500H1040Z", "url(#cone)", 'filter="url(#s20)"')
     for n, x, y, s in (("olive", 578, 134, .72), ("magnus", 910, 112, .74), ("vera", 735, 96, .86)):
         bd, bb = bust(n)
         d += bd
         o += '<g transform="translate(%g %g) scale(%g)">%s</g>' % (x - 160 * s, y, s, bb)
-    d += rad("tf", [(0, light(FELT_HI, .22)), (.55, FELT_HI), (1, "#0A2E2B")], .5, .28, .75) + lin("tr", [(0, "#6B4630"), (.35, "#3A2419"), (1, "#1C110C")])
+    d += rad("tf", [(0, light(FELT_HI, .22)), (.55, FELT_HI), (1, "#350A16")], .5, .28, .75) + lin("tr", [(0, "#6B4630"), (.35, "#3A2419"), (1, "#1C110C")])
     o += P(el(745, 520, 420, 208), "#000", 'opacity=".55" filter="url(#s20)"') + P(el(745, 512, 410, 200), "url(#tr)") + S(el(745, 512, 408, 198), "#9A6B46", 3, 'opacity=".7"')
     o += P(el(745, 518, 378, 176), "url(#tf)") + S(el(745, 518, 342, 152), BRASS, 2.4, 'opacity=".55"')
     o += stack(1000, 524, 466, 5, .45) + stack(100, 584, 488, 3, .45) + stack(25000, 960, 470, 4, .45) + stack(5, 900, 490, 2, .45)
@@ -379,27 +285,24 @@ def feature():
     o += lamp(735, 52, .8, 100)
     dm, m = mark(226, 122, 150, "fm")
     d += dm + lin("wb", [(0, "#FBE7B2"), (.42, BRASS_HI), (.58, BRASS), (1, "#A8721F")])
-    o += P(el(226, 230, 260, 190), "#061012", 'opacity=".45" filter="url(#s20)"') + m
-    t, tw = lettering("VELVET", 226, 212, 64, "url(#wb)", 13)
-    t2, _ = lettering("RIVER", 226, 290, 64, "url(#wb)", 13)
-    o += t + t2 + P(COND.text("TEXAS HOLD'EM", 226, 394, 28, "middle", 9), IVORY)
+    o += P(el(226, 230, 260, 190), "#12050A", 'opacity=".45" filter="url(#s20)"') + m
+    t, tw = lettering("WAR", 226, 212, 64, "url(#wb)", 13)
+    t2, _ = lettering("HOUSE", 226, 290, 64, "url(#wb)", 13)
+    o += t + t2 + P(COND.text("POKER & BLACKJACK", 226, 394, 27, "middle", 6), IVORY)
     return svg(w, h, o, d)
 
 
 def main(what):
     tot = 0
-    if "home" in what:
-        for n, w, h in (("home_portrait", 1080, 1920), ("home_landscape", 1920, 1080)):
-            im = render({n: (home(w, h), w, h)}, n, 1, "ui")[n]
-            tot += webp(dither(im), ASSETS / "ui" / (n + ".webp"), 80, opaque=True)
     if "modes" in what:
-        r = render({"mode_single": (mode_single(), 800, 600), "mode_multi": (mode_multi(), 800, 600)}, "modes", 2)
+        r = render({"mode_single": (mode_single(), 800, 600), "mode_multi": (mode_multi(), 800, 600),
+                    "game_poker": (game_poker(), 800, 600), "game_blackjack": (game_blackjack(), 800, 600)}, "modes", 2)
         for n, im in r.items():
-            tot += webp(im, ASSETS / "ui" / (n + ".webp"), 84, opaque=True)
+            tot += webp(im.resize((640, 480), Image.LANCZOS), ASSETS / "ui" / (n + ".webp"), 82, opaque=True)
     if "spots" in what:
         r = render({"trophy": (trophy(), 512, 512), "empty_lan": (empty_lan(), 512, 512)}, "spots", 2)
         for n, im in r.items():
-            tot += webp(im, ASSETS / "ui" / (n + ".webp"), 88, 90)
+            tot += webp(im.resize((384, 384), Image.LANCZOS), ASSETS / "ui" / (n + ".webp"), 86, 90)
     print("ui: %.0f KB" % (tot / 1024))
     if "store" in what:
         r = render({"feature_graphic": (feature(), 1024, 500)}, "store", 2)
@@ -408,4 +311,4 @@ def main(what):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["home", "modes", "spots", "store"])
+    main(sys.argv[1:] or ["modes", "spots", "store"])

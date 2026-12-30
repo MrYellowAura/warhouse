@@ -16,6 +16,12 @@ class Stats extends ChangeNotifier {
     gamesPlayed = j.integer('games');
     tournamentsPlayed = j.integer('tournaments');
     tournamentsWon = min(j.integer('titles'), tournamentsPlayed);
+    blackjackRounds = j.integer('bjRounds');
+    blackjackWins = min(j.integer('bjWins'), blackjackRounds);
+    blackjacks = min(j.integer('bjNaturals'), blackjackRounds);
+    biggestBlackjackWin = j.integer('bjBest');
+    duelsPlayed = j.integer('duels');
+    duelsWon = min(j.integer('duelsWon'), duelsPlayed);
     final cards = j
         .items<int>('best')
         .where((id) => id >= 0 && id < 52)
@@ -41,7 +47,24 @@ class Stats extends ChangeNotifier {
   /// Best five cards ever held to the end of a hand.
   HandRank? bestHand;
 
-  bool get isEmpty => handsPlayed == 0 && gamesPlayed == 0;
+  int blackjackRounds = 0;
+
+  /// Rounds that ended with more chips than they began.
+  int blackjackWins = 0;
+
+  /// Twenty-one in the first two cards.
+  int blackjacks = 0;
+  int biggestBlackjackWin = 0;
+
+  /// Blackjack against another person.
+  int duelsPlayed = 0;
+  int duelsWon = 0;
+
+  bool get isEmpty =>
+      handsPlayed == 0 &&
+      gamesPlayed == 0 &&
+      blackjackRounds == 0 &&
+      duelsPlayed == 0;
 
   /// Share of hands won, from 0 to 1.
   double get winRate => handsPlayed == 0 ? 0 : handsWon / handsPlayed;
@@ -70,7 +93,24 @@ class Stats extends ChangeNotifier {
     _changed();
   }
 
+  /// Records a finished round of blackjack that changed the chips by [net].
+  void recordBlackjack({required int net, required bool natural}) {
+    blackjackRounds++;
+    if (net > 0) blackjackWins++;
+    if (natural) blackjacks++;
+    biggestBlackjackWin = max(biggestBlackjackWin, net);
+    _changed();
+  }
+
+  void recordDuel({required bool won}) {
+    duelsPlayed++;
+    if (won) duelsWon++;
+    _changed();
+  }
+
   void reset() {
+    duelsPlayed = duelsWon = 0;
+    blackjackRounds = blackjackWins = blackjacks = biggestBlackjackWin = 0;
     handsPlayed = handsWon = biggestPot = 0;
     gamesPlayed = tournamentsPlayed = tournamentsWon = 0;
     bestHand = null;
@@ -86,6 +126,12 @@ class Stats extends ChangeNotifier {
       'games': gamesPlayed,
       'tournaments': tournamentsPlayed,
       'titles': tournamentsWon,
+      'bjRounds': blackjackRounds,
+      'bjWins': blackjackWins,
+      'bjNaturals': blackjacks,
+      'bjBest': biggestBlackjackWin,
+      'duels': duelsPlayed,
+      'duelsWon': duelsWon,
       'best': [for (final c in bestHand?.best ?? const <PlayingCard>[]) c.id],
     });
   }

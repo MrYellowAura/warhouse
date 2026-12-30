@@ -1,23 +1,37 @@
 import 'package:flutter/foundation.dart';
 
+import '../app/palette.dart';
 import '../net/multiplayer.dart';
 import 'store.dart';
 
+/// Whether the chosen colour is shown in its dark or light version.
+enum ThemeShade {
+  dark('Dark'),
+  light('Light'),
+  system('Like device');
+
+  const ThemeShade(this.label);
+  final String label;
+}
+
+/// The cloth on the tables.
 enum TableTheme {
-  river('River'),
-  garnet('Garnet'),
-  midnight('Midnight'),
-  classic('Classic');
+  auto('Like theme'),
+  garnet('Burgundy'),
+  classic('Green'),
+  river('Teal'),
+  midnight('Navy'),
+  charcoal('Black');
 
   const TableTheme(this.label);
   final String label;
 }
 
 enum CardBack {
-  river('River'),
-  garnet('Garnet'),
-  midnight('Midnight'),
-  brass('Brass');
+  garnet('Burgundy'),
+  river('Teal'),
+  midnight('Navy'),
+  brass('Gold');
 
   const CardBack(this.label);
   final String label;
@@ -46,8 +60,11 @@ class Settings extends ChangeNotifier {
     _haptics = j.flag('haptics', fallback: true);
     _fourColour = j.flag('fourColour', fallback: false);
     _confirmAllIn = j.flag('confirmAllIn', fallback: true);
-    _cardBack = j.option('cardBack', CardBack.values, CardBack.river);
-    _tableTheme = j.option('tableTheme', TableTheme.values, TableTheme.river);
+    _colour = j.option('theme', ThemeColour.values, ThemeColour.burgundy);
+    _shade = j.option('shade', ThemeShade.values, ThemeShade.dark);
+    _lite = j.flag('lite', fallback: false);
+    _cardBack = j.option('cardBack', CardBack.values, CardBack.garnet);
+    _tableTheme = j.option('tableTheme', TableTheme.values, TableTheme.auto);
     _pace = j.option('pace', AnimationPace.values, AnimationPace.normal);
     _signalingUrl = j.text('signalingUrl');
   }
@@ -60,6 +77,9 @@ class Settings extends ChangeNotifier {
   late bool _haptics;
   late bool _fourColour;
   late bool _confirmAllIn;
+  late ThemeColour _colour;
+  late ThemeShade _shade;
+  late bool _lite;
   late CardBack _cardBack;
   late TableTheme _tableTheme;
   late AnimationPace _pace;
@@ -81,6 +101,16 @@ class Settings extends ChangeNotifier {
   /// Ask before putting the whole stack in.
   bool get confirmAllIn => _confirmAllIn;
   set confirmAllIn(bool v) => _set(() => _confirmAllIn = v);
+
+  ThemeColour get colour => _colour;
+  set colour(ThemeColour v) => _set(() => _colour = v);
+
+  ThemeShade get shade => _shade;
+  set shade(ThemeShade v) => _set(() => _shade = v);
+
+  /// Leaves out shadows and textures, for slow devices.
+  bool get lite => _lite;
+  set lite(bool v) => _set(() => _lite = v);
 
   CardBack get cardBack => _cardBack;
   set cardBack(CardBack v) => _set(() => _cardBack = v);
@@ -119,6 +149,9 @@ class Settings extends ChangeNotifier {
       'haptics': _haptics,
       'fourColour': _fourColour,
       'confirmAllIn': _confirmAllIn,
+      'theme': _colour.name,
+      'shade': _shade.name,
+      'lite': _lite,
       'cardBack': _cardBack.name,
       'tableTheme': _tableTheme.name,
       'pace': _pace.name,

@@ -1,5 +1,5 @@
 # Build from the repository root after `flutter build web`:
-#   docker build -f tool/signaling_server/Dockerfile -t velvet-river .
+#   docker build -f tool/signaling_server/Dockerfile -t war-house .
 FROM dart:stable AS build
 WORKDIR /app
 COPY tool/signaling_server/ .

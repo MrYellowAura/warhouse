@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/net/signaling_client.dart';
+import 'package:war_house/net/signaling_client.dart';
 
 // The server is a package of its own, so it can be deployed without Flutter.
 // ignore: avoid_relative_lib_imports

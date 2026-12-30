@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
 
 import '../support/bot_arena.dart';
 

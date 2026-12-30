@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/core/table_event.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/core/table_event.dart';
 
 import '../support/host_game.dart';
 

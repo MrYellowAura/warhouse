@@ -1,16 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/table_view.dart';
-import 'package:velvet_river/game/table_host.dart';
-import 'package:velvet_river/game/table_session.dart';
-import 'package:velvet_river/net/peer_link.dart';
-import 'package:velvet_river/net/room.dart';
-import 'package:velvet_river/net/room_client.dart';
-import 'package:velvet_river/net/room_server.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/table_view.dart';
+import 'package:war_house/game/table_host.dart';
+import 'package:war_house/game/table_session.dart';
+import 'package:war_house/net/peer_link.dart';
+import 'package:war_house/net/room.dart';
+import 'package:war_house/net/room_client.dart';
+import 'package:war_house/net/room_server.dart';
 
 import '../support/host_game.dart';
 import '../support/raw_guest.dart';
@@ -172,9 +172,9 @@ void main() {
       server.addBot(BotProfile.byId('finn')!);
       final network = Network(server);
       final ann = await join(network, 'Ann');
-      final host = server.startGame();
+      final host = server.startGame() as TableSession;
       autoPlay(host);
-      final session = await ann.gameStarted;
+      final session = await ann.gameStarted as TableSession;
       while (session.view.legal == null) {
         await settle(5);
       }
@@ -231,7 +231,7 @@ void main() {
       final (_, _, host, session) = await annToAct();
       final cards = session.view.hero!.cards;
       final other = await join(Network(server), 'Ann');
-      final second = await other.gameStarted;
+      final second = await other.gameStarted as TableSession;
       await settle();
       expect(session.status, SessionStatus.ended);
       expect(session.endReason, contains('another window'));
@@ -336,9 +336,9 @@ void main() {
       );
       open(config: config);
       final ann = await join(Network(server), 'Ann');
-      var host = server.startGame();
+      var host = server.startGame() as TableSession;
       autoPlay(host, shove: true);
-      final session = await ann.gameStarted;
+      final session = await ann.gameStarted as TableSession;
       autoPlay(session, shove: true);
       Future<void> gameOver() async {
         while (!session.view.gameOver) {
@@ -350,7 +350,7 @@ void main() {
       expect(session.view.standings, hasLength(2));
       for (var game = 0; game < 2; game++) {
         final previous = host;
-        host = server.startGame();
+        host = server.startGame() as TableSession;
         autoPlay(host, shove: true);
         await previous.leave();
         expect(server.isClosed, isFalse);
@@ -366,7 +366,7 @@ void main() {
     test('is impossible while the game is running', () async {
       open();
       server.addBot(BotProfile.byId('finn')!);
-      final host = server.startGame();
+      final host = server.startGame() as TableSession;
       expect(server.startGame, throwsA(isA<RoomException>()));
       expect(host.status, SessionStatus.connected);
     });

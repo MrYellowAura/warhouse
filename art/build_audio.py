@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from vrlib import ASSETS, TMP
+from whlib import ASSETS, TMP
 
 SR = 44100
 OUT = ASSETS / "audio"

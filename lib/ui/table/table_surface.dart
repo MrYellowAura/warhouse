@@ -5,30 +5,19 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../services/settings.dart';
 
-/// Colours of the felt: centre, edge, and the glow around the table.
-({Color light, Color dark, Color glow}) feltColors(TableTheme theme) =>
-    switch (theme) {
-      TableTheme.river => (
-        light: Brand.feltHi,
-        dark: const Color(0xFF0A3733),
-        glow: const Color(0xFF173F3E),
-      ),
-      TableTheme.garnet => (
-        light: const Color(0xFF8A2A3C),
-        dark: const Color(0xFF47121D),
-        glow: const Color(0xFF3D1A22),
-      ),
-      TableTheme.midnight => (
-        light: const Color(0xFF2A4673),
-        dark: const Color(0xFF11203B),
-        glow: const Color(0xFF1A2C47),
-      ),
-      TableTheme.classic => (
-        light: const Color(0xFF2B7A4A),
-        dark: const Color(0xFF103D24),
-        glow: const Color(0xFF1B422C),
-      ),
-    };
+/// Colours of the felt. By default they go with the app's theme.
+FeltColours feltColors(TableTheme theme) => switch (theme) {
+  TableTheme.auto => Brand.palette.felt,
+  TableTheme.garnet => Palette.of(ThemeColour.burgundy, dark: true).felt,
+  TableTheme.classic => Palette.of(ThemeColour.green, dark: true).felt,
+  TableTheme.river => (
+    light: const Color(0xFF1B6A61),
+    dark: const Color(0xFF0A3733),
+    glow: const Color(0xFF173F3E),
+  ),
+  TableTheme.midnight => Palette.of(ThemeColour.navy, dark: true).felt,
+  TableTheme.charcoal => Palette.of(ThemeColour.black, dark: true).felt,
+};
 
 /// Lamplight falling on the room around the table.
 class RoomBackground extends StatelessWidget {
@@ -42,7 +31,10 @@ class RoomBackground extends StatelessWidget {
       gradient: RadialGradient(
         center: const Alignment(0, -0.1),
         radius: 1.15,
-        colors: [feltColors(theme).glow, Brand.night],
+        colors: [
+          Brand.palette.isDark ? feltColors(theme).glow : Brand.glow,
+          Brand.night,
+        ],
       ),
     ),
     child: child,
@@ -108,8 +100,9 @@ class _TableSurfaceState extends State<TableSurface> {
       size: Size.infinite,
       painter: _SurfacePainter(
         table: widget.table,
-        theme: widget.theme,
+        colors: feltColors(widget.theme),
         scale: widget.scale,
+        lite: Brand.lite,
         felt: _images['felt'],
         rail: _images['rail'],
       ),
@@ -120,14 +113,16 @@ class _TableSurfaceState extends State<TableSurface> {
 class _SurfacePainter extends CustomPainter {
   const _SurfacePainter({
     required this.table,
-    required this.theme,
+    required this.colors,
     required this.scale,
+    required this.lite,
     required this.felt,
     required this.rail,
   });
 
   final Rect table;
-  final TableTheme theme;
+  final FeltColours colors;
+  final bool lite;
   final double scale;
   final ui.Image? felt;
   final ui.Image? rail;
@@ -150,18 +145,18 @@ class _SurfacePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final colors = feltColors(theme);
-
     final railWidth = (15 * scale).clamp(9.0, 26.0);
     final outer = _ring(0);
     final inner = _ring(railWidth);
 
-    canvas.drawRRect(
-      outer.shift(Offset(0, 8 * scale)),
-      Paint()
-        ..color = const Color(0xB3000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * scale),
-    );
+    if (!lite) {
+      canvas.drawRRect(
+        outer.shift(Offset(0, 8 * scale)),
+        Paint()
+          ..color = Color(Brand.palette.isDark ? 0xB3000000 : 0x66000000)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * scale),
+      );
+    }
 
     // Rail.
     canvas.drawRRect(
@@ -173,7 +168,7 @@ class _SurfacePainter extends CustomPainter {
           colors: [Color(0xFF3A2A22), Color(0xFF211612), Color(0xFF17100D)],
         ).createShader(outer.outerRect),
     );
-    if (rail case final image?) {
+    if (rail case final image? when !lite) {
       canvas.drawRRect(outer, Paint()..shader = _tile(image, 220));
       canvas.drawRRect(
         outer,
@@ -204,7 +199,7 @@ class _SurfacePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Brand.brassHi, Brand.brassDeep, Brand.brass],
+          colors: [Felt.brassHi, Felt.brassDeep, Felt.brass],
         ).createShader(inner.outerRect),
     );
 
@@ -223,7 +218,7 @@ class _SurfacePainter extends CustomPainter {
           transform: _FillAspect(area),
         ).createShader(area),
     );
-    if (felt case final image?) {
+    if (felt case final image? when !lite) {
       canvas.drawRect(
         area,
         Paint()
@@ -232,14 +227,16 @@ class _SurfacePainter extends CustomPainter {
       );
     }
     // Shade cast by the rail.
-    canvas.drawRRect(
-      inner,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 14 * scale
-        ..color = const Color(0x73000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * scale),
-    );
+    if (!lite) {
+      canvas.drawRRect(
+        inner,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 14 * scale
+          ..color = const Color(0x73000000)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * scale),
+      );
+    }
     canvas.restore();
 
     // Betting line.
@@ -248,14 +245,15 @@ class _SurfacePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2 * scale.clamp(0.8, 1.3)
-        ..color = Brand.ivory.withValues(alpha: 0.13),
+        ..color = Felt.ivory.withValues(alpha: 0.13),
     );
   }
 
   @override
   bool shouldRepaint(_SurfacePainter old) =>
       old.table != table ||
-      old.theme != theme ||
+      old.colors != colors ||
+      old.lite != lite ||
       old.scale != scale ||
       old.felt != felt ||
       old.rail != rail;

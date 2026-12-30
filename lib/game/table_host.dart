@@ -10,6 +10,7 @@ import '../core/hand_evaluator.dart';
 import '../core/poker_table.dart';
 import '../core/table_event.dart';
 import '../core/table_view.dart';
+import 'game_host.dart';
 
 /// How long the table waits between steps, so people can follow the action.
 class Pacing {
@@ -110,7 +111,7 @@ class _Player {
 ///
 /// There is always at most one pending step (a bot decision, a turn clock, the
 /// next street, the next hand), held in [_step] and driven by [_timer].
-class TableHost {
+class TableHost implements GameHost {
   TableHost(
     this.config, {
     Random? random,
@@ -221,11 +222,23 @@ class TableHost {
   /// Read [viewFor] for the new state.
   Stream<List<TableEvent>> get changes => _changes.stream;
 
+  @override
+  StreamSubscription<void> watch(
+    void Function(List<Object?> events) onChange,
+  ) => changes.listen(
+    (events) => onChange([for (final e in events) e.toJson()]),
+  );
+
+  @override
+  Map<String, Object?> viewJsonFor(String id) => viewFor(id).toJson();
+
   bool get started => _started;
+  @override
   bool get gameOver => _gameOver;
   bool get paused => _paused;
 
   /// Whether a new player could take a seat now.
+  @override
   bool get hasRoom =>
       _table.seats.contains(null) &&
       !(_started && config.format == GameFormat.tournament);
@@ -237,6 +250,7 @@ class TableHost {
 
   /// Seats a person and returns the seat index, or -1 when there is no room.
   /// Someone joining mid-hand is dealt in from the next one.
+  @override
   int addPlayer(PlayerInfo info, {int? seat}) => _add(_Player(info), seat);
 
   int addBot(BotProfile bot) => _add(_bot(bot), null);
@@ -272,6 +286,7 @@ class TableHost {
 
   /// Takes a player out for good. During a hand they fold when their turn
   /// comes, and the seat is freed once the hand is over.
+  @override
   void removePlayer(String id) {
     final player = _players[id];
     final seat = _table.seatOf(id);
@@ -305,6 +320,7 @@ class TableHost {
 
   /// Marks a remote player as connected or not. Their turns are held for
   /// [disconnectGrace], then checked or folded.
+  @override
   void setConnected(String id, bool value) {
     final player = _players[id];
     if (player == null || player.leaving || player.connected == value) return;
@@ -356,6 +372,7 @@ class TableHost {
 
   // Flow --------------------------------------------------------------------
 
+  @override
   void start() {
     if (_started || _disposed) return;
     _started = true;
@@ -399,6 +416,7 @@ class TableHost {
     return true;
   }
 
+  @override
   void dispose() {
     _disposed = true;
     _timer?.cancel();
@@ -691,6 +709,25 @@ class TableHost {
 
   // Views -------------------------------------------------------------------
 
+  /// What the clock of the player to act shows, in milliseconds. All zero when
+  /// there is no time limit.
+  ///
+  /// Bots always act long before their time is up, but their clock runs like
+  /// everybody else's.
+  ({int left, int total}) _turnClock() {
+    const none = (left: 0, total: 0);
+    if (_table.phase != HandPhase.betting) return none;
+    final total = config.turnSeconds * 1000;
+    if (_step == _botAct && total > 0) {
+      final used = (_paused ? _pausedAt : _clock()) - _turnStartedAt;
+      return (left: (total - used).clamp(1, total), total: total);
+    }
+    if (_step != _autoAct || _stepWait == Duration.zero) return none;
+    final left = _remaining.inMilliseconds;
+    // Coming back at the last moment earns a few seconds on top.
+    return (left: left, total: max(total, left));
+  }
+
   /// The table as [id] may see it. Null, or somebody without a seat, sees only
   /// what is public.
   TableView viewFor(String? id) {
@@ -703,10 +740,7 @@ class TableHost {
         won[w.seat] = (won[w.seat] ?? 0) + w.amount;
       }
     }
-    final timed =
-        t.phase == HandPhase.betting &&
-        _step == _autoAct &&
-        _stepWait > Duration.zero;
+    final (left: turnLeft, total: turnTotal) = _turnClock();
 
     String handOf(TableSeat s) =>
         HandEvaluator.evaluate([...s.hole, ...t.board]).description;
@@ -724,10 +758,8 @@ class TableHost {
       smallBlindSeat: t.smallBlindSeat,
       bigBlindSeat: t.bigBlindSeat,
       toAct: t.toAct,
-      turnMillisLeft: timed ? _remaining.inMilliseconds : 0,
-      turnMillisTotal: timed
-          ? max(config.turnSeconds * 1000, _stepWait.inMilliseconds)
-          : 0,
+      turnMillisLeft: turnLeft,
+      turnMillisTotal: turnTotal,
       legal: hero != null && t.toAct == hero.index ? t.legalActions : null,
       smallBlind: t.smallBlind,
       bigBlind: t.bigBlind,

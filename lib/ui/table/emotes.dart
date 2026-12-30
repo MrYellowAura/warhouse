@@ -6,12 +6,12 @@ import '../../app/theme.dart';
 enum Emote {
   nice('Nice hand', Icons.thumb_up_rounded, Color(0xFF2E7A47)),
   luck('Good luck', Icons.spa_rounded, Color(0xFF2E7A47)),
-  thanks('Thank you', Icons.favorite_rounded, Brand.garnet),
-  haha('Ha ha!', Icons.sentiment_very_satisfied_rounded, Brand.brassDeep),
-  wow('Wow!', Icons.auto_awesome_rounded, Brand.brassDeep),
+  thanks('Thank you', Icons.favorite_rounded, Felt.garnet),
+  haha('Ha ha!', Icons.sentiment_very_satisfied_rounded, Felt.brassDeep),
+  wow('Wow!', Icons.auto_awesome_rounded, Felt.brassDeep),
   hmm('Hmm...', Icons.psychology_rounded, Color(0xFF2B63A8)),
   bluff('Bluffing?', Icons.visibility_rounded, Color(0xFF2B63A8)),
-  ouch('Ouch', Icons.heart_broken_rounded, Brand.garnet);
+  ouch('Ouch', Icons.heart_broken_rounded, Felt.garnet);
 
   const Emote(this.text, this.icon, this.color);
   final String text;
@@ -33,7 +33,7 @@ class EmoteBubble extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.fromLTRB(8 * scale, 5 * scale, 11 * scale, 5 * scale),
     decoration: ShapeDecoration(
-      color: Brand.ivory,
+      color: Felt.ivory,
       shape: const StadiumBorder(),
       shadows: [
         BoxShadow(

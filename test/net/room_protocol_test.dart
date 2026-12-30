@@ -1,15 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velvet_river/core/actions.dart';
-import 'package:velvet_river/core/bots/bot_profile.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/core/poker_table.dart';
-import 'package:velvet_river/game/table_host.dart';
-import 'package:velvet_river/game/table_session.dart';
-import 'package:velvet_river/net/protocol.dart';
-import 'package:velvet_river/net/room.dart';
-import 'package:velvet_river/net/room_server.dart';
+import 'package:war_house/core/actions.dart';
+import 'package:war_house/core/bots/bot_profile.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/poker_table.dart';
+import 'package:war_house/game/table_host.dart';
+import 'package:war_house/game/table_session.dart';
+import 'package:war_house/net/protocol.dart';
+import 'package:war_house/net/room.dart';
+import 'package:war_house/net/room_server.dart';
 
 import '../support/host_game.dart';
 import '../support/raw_guest.dart';
@@ -58,7 +58,7 @@ void main() {
 
     test('other versions are refused with a reason', () async {
       open();
-      for (final version in [0, 2, '1', null, 1.5]) {
+      for (final version in [0, 1, 3, '2', null, 1.5]) {
         final guest = RawGuest.connect(server)..hello('Old', version: version);
         await settle();
         expect(guest.welcomed, isFalse, reason: '$version');
@@ -75,7 +75,7 @@ void main() {
         expect(guest.welcomed, isFalse, reason: '"$key"');
       }
       final guest = RawGuest.connect(server)
-        ..send({'k': 'hello', 'v': 1, 'key': 12345678901234567});
+        ..send({'k': 'hello', 'v': Protocol.version, 'key': 12345678901234567});
       await settle();
       expect(guest.welcomed, isFalse);
     });
@@ -107,7 +107,7 @@ void main() {
       final eve = RawGuest.connect(server)
         ..send({
           'k': 'hello',
-          'v': 1,
+          'v': Protocol.version,
           'key': keyOf('eve'),
           'name': 'Eve',
           'avatar': '../../secret',
@@ -219,7 +219,7 @@ void main() {
       open();
       final ann = await RawGuest.join(server, 'Ann');
       final bob = await RawGuest.join(server, 'Bob');
-      final session = server.startGame();
+      final session = server.startGame() as TableSession;
       await settle();
       final turn = session.view.seats[session.view.toAct]!.player.id;
       final others = {ann.id: ann, bob.id: bob}..remove(turn);
@@ -241,7 +241,7 @@ void main() {
     test('guests cannot use the powers of the host', () async {
       open();
       final ann = await RawGuest.join(server, 'Ann');
-      final session = server.startGame();
+      final session = server.startGame() as TableSession;
       await settle();
       for (final kind in ['pause', 'kick', 'remove', 'start']) {
         ann.send({'k': kind, 'v': true, 'seat': 0, 'id': 'host'});
@@ -264,7 +264,7 @@ void main() {
         for (final name in ['Ann', 'Bob', 'Cat'])
           await RawGuest.join(server, name),
       ];
-      final session = server.startGame();
+      final session = server.startGame() as TableSession;
       autoPlay(session);
       final answered = <RawGuest, int>{};
       while (session.view.handNumber < 8) {
@@ -322,7 +322,7 @@ void main() {
       open();
       final ann = await RawGuest.join(server, 'Ann');
       final bob = await RawGuest.join(server, 'Bob');
-      final session = server.startGame();
+      final session = server.startGame() as TableSession;
       await settle();
       session.kick(
         session.view.seats.indexWhere((s) => s?.player.id == ann.id),
@@ -340,7 +340,7 @@ void main() {
         open(const GameConfig(allowRebuy: false, turnSeconds: 0));
         final ann = await RawGuest.join(server, 'Ann');
         await RawGuest.join(server, 'Bob');
-        final session = server.startGame();
+        final session = server.startGame() as TableSession;
         await settle();
         final before = session.view.seats.nonNulls.fold(
           session.view.potTotal,
@@ -406,7 +406,7 @@ void main() {
         ..startGame()
         ..setConfig(const GameConfig(bigBlind: 50))
         ..addBot(BotProfile.byId('vera')!);
-      expect(server.lobby.config.bigBlind, 20);
+      expect((server.lobby.config as GameConfig).bigBlind, 20);
       expect(server.lobby.players, hasLength(2));
     });
   });
@@ -417,7 +417,7 @@ void main() {
       final guests = [
         for (final name in ['Ann', 'Bob']) await RawGuest.join(server, name),
       ];
-      final session = server.startGame();
+      final session = server.startGame() as TableSession;
       await settle();
       await session.leave();
       await settle(400);
@@ -436,7 +436,7 @@ void main() {
       open();
       final ann = await RawGuest.join(server, 'Ann');
       await RawGuest.join(server, 'Bob');
-      final session = server.startGame();
+      final session = server.startGame() as TableSession;
       await settle();
       ann.send({'k': 'bye'});
       await settle();

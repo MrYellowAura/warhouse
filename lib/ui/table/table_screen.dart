@@ -16,7 +16,6 @@ import '../../services/stats.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/keep_awake.dart';
-import '../widgets/layout.dart';
 import '../widgets/playing_card.dart';
 import 'action_bar.dart';
 import 'finale.dart';
@@ -24,6 +23,7 @@ import 'hand_log.dart';
 import 'table_controller.dart';
 import 'table_game.dart';
 import 'table_menu.dart';
+import 'table_parts.dart';
 import 'table_stage.dart';
 import 'table_surface.dart';
 
@@ -245,7 +245,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         AppIconButton(
           Icons.add_reaction_rounded,
           label: 'Reactions',
-          onTap: () => showEmotePicker(context, _controller),
+          onTap: () => showEmotePicker(context, _controller.sendEmote),
         ),
       ];
       return ListenableBuilder(
@@ -315,7 +315,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final session = _controller.session;
     final view = _controller.view;
     if (session.isEnded && !_left) {
-      return _Notice(
+      return TableNotice(
         icon: Icons.link_off_rounded,
         title: 'The game has ended',
         text: session.endReason.isEmpty
@@ -326,7 +326,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       );
     }
     if (session.isReconnecting) {
-      return _Notice(
+      return TableNotice(
         title: 'Connection lost',
         text: 'Getting you back to the table. Your seat is kept for you.',
         button: 'Leave',
@@ -341,7 +341,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       );
     }
     if (view.paused) {
-      return _Notice(
+      return TableNotice(
         icon: Icons.pause_circle_outline_rounded,
         title: 'Paused',
         text: session.isHost
@@ -353,82 +353,5 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       );
     }
     return const SizedBox.shrink();
-  }
-}
-
-/// A message that covers the table until something changes.
-class _Notice extends StatelessWidget {
-  const _Notice({
-    this.icon,
-    required this.title,
-    required this.text,
-    required this.button,
-    required this.onTap,
-    this.see = false,
-  });
-
-  /// A spinner when null.
-  final IconData? icon;
-  final String title;
-  final String text;
-  final String? button;
-  final VoidCallback onTap;
-
-  /// Leaves the table visible, and the menu usable.
-  final bool see;
-
-  @override
-  Widget build(BuildContext context) {
-    final box = Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.xl),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: Panel(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null)
-                  Icon(icon, size: 40, color: Brand.brass)
-                else
-                  const SizedBox.square(
-                    dimension: 34,
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  ),
-                const SizedBox(height: Gap.m),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                const SizedBox(height: Gap.xs),
-                Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium!
-                      .copyWith(color: Brand.mist),
-                ),
-                if (button != null) ...[
-                  const SizedBox(height: Gap.l),
-                  AppButton(
-                    button!,
-                    // Waiting is the thing to do while the spinner turns.
-                    kind: icon == null
-                        ? ButtonKind.secondary
-                        : ButtonKind.primary,
-                    expand: true,
-                    onTap: onTap,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    return see ? box : ColoredBox(color: const Color(0xB3081013), child: box);
   }
 }

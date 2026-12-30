@@ -9,18 +9,16 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/motion.dart';
 import '../../app/theme.dart';
 import '../../core/bots/bot_profile.dart';
-import '../../core/game_config.dart';
+import '../../core/room_rules.dart';
 import '../../core/table_view.dart';
 import '../../net/multiplayer.dart';
+import '../../net/room_game.dart';
 import '../../services/audio.dart';
-import '../table/table_game.dart';
-import '../table/table_screen.dart';
-import '../format.dart';
+import '../games.dart';
 import '../widgets/asset_image.dart';
 import '../widgets/bot_card.dart';
 import '../widgets/buttons.dart';
 import '../widgets/dialogs.dart';
-import '../widgets/game_config_editor.dart';
 import '../widgets/keep_awake.dart';
 import '../widgets/layout.dart';
 import '../widgets/pressable.dart';
@@ -50,6 +48,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   HostedRoom? get _host => widget.host;
   JoinedRoom? get _guest => widget.guest;
+  GameUi get _ui => GameUi.of(_lobby.game);
   LobbyState get _lobby => _host?.lobby ?? _guest!.lobby;
   String get _me => _host?.playerId ?? _guest!.playerId;
 
@@ -70,7 +69,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     if (_guest case final room?) {
       room.gameStarted.then((session) {
         if (!mounted || _handedOver) return;
-        _openTable(TableGame(open: () => session));
+        _openTable(_ui.guestTable(session));
       });
       room.closed.then(_roomClosed);
     }
@@ -86,10 +85,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
     super.dispose();
   }
 
-  void _openTable(TableGame game) {
+  void _openTable(Widget table) {
     _handedOver = true;
     _closeDialogs();
-    context.replaceWith(TableScreen(game));
+    context.replaceWith(table);
   }
 
   /// Closes whatever is open on top of the lobby.
@@ -98,12 +97,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     Navigator.of(context).popUntil((route) => route == lobby);
   }
 
-  void _start() {
-    final room = _host!;
-    _openTable(
-      TableGame(open: room.startGame, playAgain: (_) => room.startGame()),
-    );
-  }
+  void _start() => _openTable(_ui.hostTable(_host!));
 
   Future<void> _roomClosed(String reason) async {
     if (!mounted || _handedOver) return;
@@ -175,20 +169,16 @@ class _LobbyScreenState extends State<LobbyScreen> {
       child: StatefulBuilder(
         builder: (context, setState) => Column(
           children: [
-            GameConfigEditor(
-              config: config,
-              showSeats: true,
-              minSeats: _lobby.players.length.clamp(
-                GameConfig.minSeats,
-                GameConfig.seatLimit,
-              ),
-              onChanged: (c) => setState(() => config = c),
+            _ui.editor(
+              config,
+              (c) => setState(() => config = c),
+              playersInRoom: _lobby.players.length,
             ),
             if (config.problem case final problem?)
               Note(
                 problem,
                 icon: Icons.error_outline_rounded,
-                color: Brand.garnetHi,
+                color: Brand.danger,
               ),
           ],
         ),
@@ -212,6 +202,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final lobby = _lobby;
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final host = _host;
+    final bots = RoomGame.of(lobby.game).allowsBots;
 
     final invite = Column(
       children: [
@@ -249,7 +240,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       children: [
         SectionTitle(
           'Players (${lobby.players.length} of ${lobby.config.maxSeats})',
-          trailing: host == null
+          trailing: host == null || !bots
               ? null
               : AppButton(
                   'Add a bot',
@@ -287,7 +278,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   Expanded(
                     child: Note(
                       lobby.players.length < 2
-                          ? 'You need at least one more player. Bots count.'
+                          ? bots
+                                ? 'You need at least one more player. Bots count.'
+                                : 'Waiting for the other player.'
                           : 'Keep the app open while you host.',
                       icon: lobby.players.length < 2
                           ? Icons.group_add_rounded
@@ -332,6 +325,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 }
 
+/// Where the website is, so that invitations from the apps can link to it.
+/// Set with `--dart-define=WEB_URL=https://...`.
+const _website = String.fromEnvironment('WEB_URL');
+
+String _nativeInvitation(String code) => _website.isEmpty
+    ? 'Join my table in War House with the room code $code'
+    : 'Join my table in War House: $_website?join=$code\n'
+          'Or enter the room code $code in the app.';
+
 /// Room code, address and how the internet connection is doing.
 class _Invite extends StatelessWidget {
   const _Invite({
@@ -353,13 +355,19 @@ class _Invite extends StatelessWidget {
               .replace(queryParameters: {'join': code})
               .removeFragment()
               .toString()
-        : 'Join my poker table in Velvet River with the room code $code',
-    subject: 'Velvet River',
+        : _nativeInvitation(code),
+    subject: 'War House',
   );
 
   Future<void> _share(BuildContext context) async {
     final box = context.findRenderObject()! as RenderBox;
     final invitation = _invitation;
+    // Desktop systems have nothing to share with.
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.windows)) {
+      return _copy(context, invitation.text!, 'Invitation copied');
+    }
     try {
       await SharePlus.instance.share(
         ShareParams(
@@ -397,7 +405,7 @@ class _Invite extends StatelessWidget {
       child: Column(
         children: [
           if (code.isNotEmpty) ...[
-            const Text('Room code', style: Type.overline),
+            Text('Room code', style: Type.overline),
             const SizedBox(height: Gap.xs),
             Semantics(
               label: 'Room code ${code.split('').join(' ')}',
@@ -407,7 +415,7 @@ class _Invite extends StatelessWidget {
                 child: SelectableText(
                   code,
                   key: const Key('lobby-code'),
-                  style: Type.number.copyWith(
+                  style: Type.figure.copyWith(
                     fontSize: 46,
                     letterSpacing: 7,
                     color: Brand.brassHi,
@@ -467,17 +475,13 @@ class _Invite extends StatelessWidget {
                     children: [
                       Text(
                         address,
-                        style: Type.number.copyWith(
+                        style: Type.figure.copyWith(
                           fontSize: 20,
-                          color: state.active ? Brand.brassHi : Brand.ivory,
+                          color: state.active ? Brand.brassHi : Brand.text,
                         ),
                       ),
                       const SizedBox(width: Gap.s),
-                      const Icon(
-                        Icons.copy_rounded,
-                        size: 18,
-                        color: Brand.mist,
-                      ),
+                      Icon(Icons.copy_rounded, size: 18, color: Brand.mist),
                     ],
                   ),
                 ),
@@ -505,12 +509,12 @@ class _OnlineLine extends StatelessWidget {
       ),
       OnlineState.ready => (
         Icons.check_circle_rounded,
-        const Color(0xFF7CC795),
+        Brand.good,
         'Friends can join from anywhere',
       ),
       OnlineState.failed => (
         Icons.error_rounded,
-        Brand.garnetHi,
+        Brand.danger,
         '${problem.isEmpty ? 'Internet play is not available.' : problem} '
             'Still trying.',
       ),
@@ -536,25 +540,11 @@ class _OnlineLine extends StatelessWidget {
 
 class _Rules extends StatelessWidget {
   const _Rules(this.config);
-  final GameConfig config;
+  final RoomRules config;
 
   @override
   Widget build(BuildContext context) {
-    final rules = [
-      ('Format', config.formatLabel),
-      ('Betting', config.limitLabel),
-      ('Blinds', config.blindsLabel),
-      if (config.ante > 0) ('Ante', Chips.full(config.ante)),
-      ('Starting chips', Chips.full(config.startingStack)),
-      if (config.handsPerLevel > 0)
-        ('Blinds go up', 'Every ${config.handsPerLevel} hands'),
-      (
-        'Turn clock',
-        config.turnSeconds == 0 ? 'Off' : '${config.turnSeconds} seconds',
-      ),
-      if (config.format == GameFormat.cash)
-        ('Rebuys', config.allowRebuy ? 'Allowed' : 'No'),
-    ];
+    final rules = GameUi.of(config.game).details(config);
     final text = Theme.of(context).textTheme;
     return Panel(
       child: Column(
@@ -671,7 +661,7 @@ class _FreeSeat extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: Brand.line, width: 1.5),
           ),
-          child: const Icon(Icons.chair_alt_rounded, color: Brand.line),
+          child: Icon(Icons.chair_alt_rounded, color: Brand.line),
         ),
         const SizedBox(width: Gap.m),
         Text('Free seat', style: Theme.of(context).textTheme.bodySmall),

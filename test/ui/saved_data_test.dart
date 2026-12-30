@@ -1,15 +1,17 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:velvet_river/app/services.dart';
-import 'package:velvet_river/core/game_config.dart';
-import 'package:velvet_river/services/game_setup.dart';
-import 'package:velvet_river/services/profile.dart';
-import 'package:velvet_river/services/settings.dart';
-import 'package:velvet_river/services/store.dart';
-import 'package:velvet_river/ui/screens/profile_screen.dart';
-import 'package:velvet_river/ui/screens/settings_screen.dart';
-import 'package:velvet_river/ui/screens/single_player_screen.dart';
+import 'package:war_house/app/palette.dart';
+import 'package:war_house/app/services.dart';
+import 'package:war_house/core/game_config.dart';
+import 'package:war_house/core/room_rules.dart';
+import 'package:war_house/services/game_setup.dart';
+import 'package:war_house/services/profile.dart';
+import 'package:war_house/services/settings.dart';
+import 'package:war_house/services/store.dart';
+import 'package:war_house/ui/screens/profile_screen.dart';
+import 'package:war_house/ui/screens/settings_screen.dart';
+import 'package:war_house/ui/screens/single_player_screen.dart';
 
 import '../support/app_harness.dart';
 
@@ -33,14 +35,16 @@ void main() {
       'Sound effects',
       RegExp('^Music'),
       RegExp('^Vibration'),
-      CardBack.brass.label,
-      TableTheme.garnet.label,
+      '${ThemeColour.green.label} theme',
+      ThemeShade.light.label,
+      '${CardBack.brass.label} card back',
+      '${TableTheme.garnet.label} table',
       RegExp('^Four-colour deck'),
       AnimationPace.quick.label,
+      RegExp('^Light graphics'),
       RegExp('^Confirm all-in'),
     ]) {
-      // Card backs and tables share some names. The table comes second.
-      await tapOn(tester, control(label).last);
+      await tapOn(tester, control(label));
     }
     final address = find.byType(EditableText);
     await tester.ensureVisible(address);
@@ -51,6 +55,9 @@ void main() {
     expect(after.sound, isFalse);
     expect(after.music, isTrue);
     expect(after.haptics, isFalse);
+    expect(after.colour, ThemeColour.green);
+    expect(after.shade, ThemeShade.light);
+    expect(after.lite, isTrue);
     expect(after.cardBack, CardBack.brass);
     expect(after.tableTheme, TableTheme.garnet);
     expect(after.fourColour, isTrue);
@@ -136,7 +143,13 @@ void main() {
 
   group('damaged data never stops the app', () {
     const keys = [
-      'settings', 'profile', 'stats', 'setup.single', 'setup.host', 'game', //
+      'settings',
+      'profile',
+      'stats',
+      'setup.single',
+      'setup.host',
+      'game',
+      'blackjack', //
     ];
     const damage = {
       'not JSON': '{"sound":',
@@ -167,7 +180,9 @@ void main() {
         expect(services.stats.bestHand, isNull);
         expect(services.setups.single.bots, isNotEmpty);
         expect(services.setups.single.config.problem, isNull);
-        expect(services.setups.hosting.config.problem, isNull);
+        for (final game in GameKind.values) {
+          expect(services.setups.hosting(game).rules.problem, isNull);
+        }
         expect(services.savedGame.view, isNull);
       });
     }

@@ -8,7 +8,7 @@ import '../widgets/layout.dart';
 /// Matches the version in pubspec.yaml unless the build overrides it.
 const appVersion = String.fromEnvironment(
   'FLUTTER_BUILD_NAME',
-  defaultValue: '1.0.0',
+  defaultValue: '2.0.0',
 );
 
 class AboutScreen extends StatelessWidget {
@@ -31,7 +31,7 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: Gap.l),
           _mark,
           const SizedBox(height: Gap.m),
-          Text('Velvet River', style: text.headlineLarge),
+          Text('War House', style: text.headlineLarge),
           Text('Version $appVersion', style: text.bodySmall),
           const SizedBox(height: Gap.xl),
           const Panel(
@@ -63,7 +63,7 @@ class AboutScreen extends StatelessWidget {
             expand: true,
             onTap: () => showLicensePage(
               context: context,
-              applicationName: 'Velvet River',
+              applicationName: 'War House',
               applicationVersion: appVersion,
               applicationIcon: const Padding(
                 padding: EdgeInsets.all(Gap.l),

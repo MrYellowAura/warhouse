@@ -50,7 +50,7 @@ Future<T?> showAppDialog<T>(
                 color: Brand.slate,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
-                  side: const BorderSide(color: Brand.line),
+                  side: BorderSide(color: Brand.line),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Semantics(
@@ -179,7 +179,7 @@ Future<T?> showSidePanel<T>(
               borderRadius: wide
                   ? const BorderRadius.horizontal(left: corner)
                   : const BorderRadius.vertical(top: corner),
-              side: const BorderSide(color: Brand.line),
+              side: BorderSide(color: Brand.line),
             ),
             clipBehavior: Clip.antiAlias,
             child: SafeArea(

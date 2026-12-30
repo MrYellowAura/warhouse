@@ -4,7 +4,7 @@ Usage: python3 art/build_avatars.py [ids...]
 """
 import sys
 
-from vrlib import *
+from whlib import *
 
 CX = 160
 

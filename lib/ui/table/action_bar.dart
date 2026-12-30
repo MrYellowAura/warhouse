@@ -718,7 +718,7 @@ class _PreActionButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: on
-            ? const Color(0xFF3A3420)
+            ? Brand.chosen
             : state.active
             ? Brand.slateHi
             : Brand.slate,
@@ -741,9 +741,9 @@ class _PreActionButton extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 label,
-                style: Type.number.copyWith(
+                style: Type.figure.copyWith(
                   fontSize: 16,
-                  color: on ? Brand.brassHi : Brand.ivory,
+                  color: on ? Brand.brassHi : Brand.text,
                 ),
               ),
             ),
@@ -779,7 +779,7 @@ class _PresetButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
         color: selected
-            ? const Color(0xFF3A3420)
+            ? Brand.chosen
             : state.active
             ? Brand.slateHi
             : Brand.slate,
@@ -790,9 +790,9 @@ class _PresetButton extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text(
           label,
-          style: Type.number.copyWith(
+          style: Type.figure.copyWith(
             fontSize: 17,
-            color: selected ? Brand.brassHi : Brand.ivory,
+            color: selected ? Brand.brassHi : Brand.text,
           ),
         ),
       ),
@@ -819,7 +819,11 @@ class ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = kind == ButtonKind.primary ? Brand.onBrass : Brand.ivory;
+    final color = switch (kind) {
+      ButtonKind.primary => Brand.onBrass,
+      ButtonKind.danger => Felt.ivory,
+      _ => Brand.text,
+    };
     return Pressable(
       onTap: onTap,
       sound: false,
@@ -841,7 +845,7 @@ class ActionButton extends StatelessWidget {
                         TextSpan(text: ' ${Chips.short(amount!)}'),
                     ],
                   ),
-                  style: Type.number.copyWith(fontSize: 20, color: color),
+                  style: Type.figure.copyWith(fontSize: 20, color: color),
                 ),
               ),
             ),
@@ -860,7 +864,7 @@ class ActionButton extends StatelessWidget {
                   child: Text(
                     shortcut!,
                     textScaler: TextScaler.noScaling,
-                    style: Type.number.copyWith(
+                    style: Type.figure.copyWith(
                       fontSize: 11,
                       color: color.withValues(alpha: 0.75),
                     ),

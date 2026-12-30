@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=War House
+GenericName=Card Game
+Comment=Poker and blackjack, alone or with friends
+Exec=warhouse
+Icon=com.warhouse.app
+Terminal=false
+Categories=Game;CardGame;
+Keywords=poker;blackjack;cards;holdem;casino;
+StartupWMClass=com.warhouse.app
+StartupNotify=true

@@ -1,19 +1,18 @@
 import 'dart:async';
 
-import '../core/actions.dart';
-import '../core/table_event.dart';
 import '../core/table_view.dart';
-import '../game/table_session.dart';
+import '../game/game_session.dart';
 import 'peer_link.dart';
 import 'protocol.dart';
 import 'room.dart';
+import 'room_game.dart';
 
 /// Opens a fresh link to the host. Throws [RoomException] if it cannot.
 typedef Dial = Future<PeerLink> Function();
 
 /// The guest's side of a room. Reconnects on its own when the link breaks and
 /// takes its seat back.
-class RoomClient implements JoinedRoom {
+class RoomClient implements JoinedRoom, RemoteLink {
   RoomClient._(this._dial, this._hello, this._retryDelays);
 
   static const _answerTimeout = Duration(seconds: 10);
@@ -65,10 +64,10 @@ class RoomClient implements JoinedRoom {
 
   late String _playerId;
   late LobbyState _lobby;
-  _RemoteSession? _session;
+  RemoteSession? _session;
 
   final _changes = StreamController<LobbyState>.broadcast();
-  final _gameStarted = Completer<TableSession>();
+  final _gameStarted = Completer<GameSession>();
   final _closed = Completer<String>();
 
   @override
@@ -81,7 +80,7 @@ class RoomClient implements JoinedRoom {
   Stream<LobbyState> get changes => _changes.stream;
 
   @override
-  Future<TableSession> get gameStarted => _gameStarted.future;
+  Future<GameSession> get gameStarted => _gameStarted.future;
 
   @override
   Future<String> get closed => _closed.future;
@@ -89,7 +88,7 @@ class RoomClient implements JoinedRoom {
   @override
   Future<void> leave() async {
     if (_over) return;
-    _send('bye');
+    send('bye');
     final link = _link;
     _finish('');
     // Give the goodbye time to get out before the link goes down.
@@ -97,7 +96,11 @@ class RoomClient implements JoinedRoom {
     await link?.close();
   }
 
-  void _send(String kind, [Map<String, Object?> body = const {}]) =>
+  @override
+  String get roomCode => _lobby.roomCode;
+
+  @override
+  void send(String kind, [Map<String, Object?> body = const {}]) =>
       _link?.send(Protocol.encode(kind, body));
 
   /// Dials, introduces itself and waits to be let in.
@@ -162,7 +165,7 @@ class RoomClient implements JoinedRoom {
       rethrow;
     }
     _ping?.cancel();
-    _ping = Timer.periodic(Protocol.pingInterval, (_) => _send('ping'));
+    _ping = Timer.periodic(Protocol.pingInterval, (_) => send('ping'));
   }
 
   static String _reason(Map<String, Object?> message) =>
@@ -183,15 +186,13 @@ class RoomClient implements JoinedRoom {
         case 'lobby':
           _setLobby(message['lobby']);
         case 'table':
-          final update = TableUpdate(
-            TableView.fromJson(message['view']! as Map<String, Object?>),
-            [for (final e in message['ev']! as List) ?TableEvent.tryParse(e)],
-          );
           final session = _session;
           if (session != null) {
-            session._update(update);
+            session.receive(message);
           } else {
-            _gameStarted.complete(_session = _RemoteSession(this, update.view));
+            _gameStarted.complete(
+              _session = RoomGame.of(_lobby.game).connect(this, message),
+            );
           }
         case 'closed':
           _finish(_reason(message));
@@ -211,13 +212,13 @@ class RoomClient implements JoinedRoom {
     _link = null;
     _ping?.cancel();
     _silence?.cancel();
-    _session?._setStatus(SessionStatus.reconnecting);
+    _session?.setStatus(SessionStatus.reconnecting);
     for (final delay in _retryDelays) {
       await Future<void>.delayed(delay);
       if (_over) return;
       try {
         await _connect();
-        _session?._setStatus(SessionStatus.connected);
+        _session?.setStatus(SessionStatus.connected);
         return;
       } on _Refused catch (e) {
         _finish(e.message);
@@ -238,7 +239,7 @@ class RoomClient implements JoinedRoom {
     _silence?.cancel();
     final session = _session;
     if (session != null) {
-      session._end(reason);
+      session.end(reason);
     } else if (reason.isNotEmpty) {
       _closed.complete(reason);
     }
@@ -249,81 +250,4 @@ class RoomClient implements JoinedRoom {
 /// The host answered and said no, so trying again is pointless.
 class _Refused extends RoomException {
   const _Refused(super.message);
-}
-
-class _RemoteSession implements TableSession {
-  _RemoteSession(this._client, this._view);
-
-  final RoomClient _client;
-  TableView _view;
-  SessionStatus _status = SessionStatus.connected;
-  String _endReason = '';
-
-  final _updates = StreamController<TableUpdate>.broadcast();
-  final _statuses = StreamController<SessionStatus>.broadcast();
-
-  void _update(TableUpdate update) {
-    if (_status == SessionStatus.ended) return;
-    _view = update.view;
-    _updates.add(update);
-  }
-
-  void _setStatus(SessionStatus status) {
-    if (_status == status || _status == SessionStatus.ended) return;
-    _status = status;
-    _statuses.add(status);
-  }
-
-  void _end(String reason) {
-    _endReason = reason;
-    _setStatus(SessionStatus.ended);
-    _updates.close();
-    _statuses.close();
-  }
-
-  @override
-  TableView get view => _view;
-
-  @override
-  Stream<TableUpdate> get updates => _updates.stream;
-
-  @override
-  SessionStatus get status => _status;
-
-  @override
-  Stream<SessionStatus> get statusChanges => _statuses.stream;
-
-  @override
-  String get endReason => _endReason;
-
-  @override
-  bool get isHost => false;
-
-  @override
-  bool get isMultiplayer => true;
-
-  @override
-  String get roomCode => _client.lobby.roomCode;
-
-  @override
-  void act(PlayerAction action) =>
-      _client._send('act', {'q': _view.seq, 'a': action.toJson()});
-
-  @override
-  void rebuy() => _client._send('rebuy');
-
-  @override
-  void setSittingOut(bool value) => _client._send('away', {'v': value});
-
-  @override
-  void sendEmote(String id) => _client._send('emote', {'id': id});
-
-  @override
-  void setPaused(bool value) {}
-
-  @override
-  void kick(int seat) {}
-
-  @override
-  Future<void> leave() => _client.leave();
 }

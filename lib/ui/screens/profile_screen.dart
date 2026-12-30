@@ -114,7 +114,7 @@ class _AvatarChoice extends StatelessWidget {
               ringWidth: selected ? 3.5 : 1.5,
             ),
             if (selected)
-              const Align(
+              Align(
                 alignment: Alignment.bottomRight,
                 child: DecoratedBox(
                   decoration: BoxDecoration(

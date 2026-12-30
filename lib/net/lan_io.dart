@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../core/room_rules.dart';
 import 'peer_link.dart';
 import 'protocol.dart';
 import 'room.dart';
@@ -16,8 +17,8 @@ const _gamePort = 45455;
 
 /// Hosts and guests find each other through broadcasts on this UDP port.
 const _discoveryPort = 45454;
-const _probe = 'velvet-river?';
-const _announcement = 'velvet-river!';
+const _probe = 'war-house?';
+const _announcement = 'war-house!';
 
 class _SocketLink extends BasePeerLink {
   _SocketLink(this._socket) {
@@ -55,7 +56,7 @@ class _SocketLink extends BasePeerLink {
 
 /// Android drops Wi-Fi broadcasts to save power unless a lock is held.
 abstract final class _MulticastLock {
-  static const _channel = MethodChannel('velvet_river/wifi');
+  static const _channel = MethodChannel('war_house/wifi');
 
   static Future<void> acquire() => _invoke('acquireMulticastLock');
   static Future<void> release() => _invoke('releaseMulticastLock');
@@ -176,6 +177,7 @@ class LanEntrance implements RoomEntrance {
     final lobby = _server.lobby;
     return jsonEncode({
       'v': Protocol.version,
+      'game': lobby.game.name,
       'room': lobby.roomName,
       'host': lobby.players.first.info.name,
       'port': _http.port,
@@ -235,10 +237,12 @@ LanGame? _parseGame(String json, String address) {
     final j = jsonDecode(json) as Map<String, Object?>;
     if (j['v'] is! int) return null;
     return LanGame(
+      // A game this version does not know refuses to be joined, and says why.
+      game: GameKind.values.asNameMap()[j['game']] ?? GameKind.poker,
       roomName: Protocol.cleanText(
         j['room'],
         Protocol.maxRoomNameLength,
-        'Poker night',
+        'Game night',
       ),
       hostName: Protocol.cleanText(j['host'], Protocol.maxNameLength, 'Host'),
       address: address,

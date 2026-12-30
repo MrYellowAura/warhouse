@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import '../core/actions.dart';
 import '../core/bots/bot_profile.dart';
-import '../core/game_config.dart';
+import '../core/room_rules.dart';
 import '../core/table_view.dart';
-import '../game/local_session.dart';
-import '../game/table_host.dart';
-import '../game/table_session.dart';
+import '../game/game_host.dart';
+import '../game/game_session.dart';
+import '../game/table_host.dart' show Pacing;
 import 'peer_link.dart';
 import 'protocol.dart';
 import 'room.dart';
+import 'room_game.dart';
 
 /// Something that lets guests in, such as a Wi-Fi socket or an online room
 /// code. It passes new links to [RoomServer.admit].
@@ -49,7 +49,7 @@ class _GuestLink {
 }
 
 /// The host's room: keeps the guest list, relays their input to the
-/// [TableHost] and sends each of them their own view of the table.
+/// [GameHost] and sends each of them their own view of the table.
 ///
 /// Everything that arrives from a guest is untrusted. A guest can only ever act
 /// for its own seat, which is decided by the link and never by the message.
@@ -69,7 +69,7 @@ class RoomServer implements HostedRoom {
        _roomName = Protocol.cleanText(
          roomName,
          Protocol.maxRoomNameLength,
-         'Poker night',
+         'Game night',
        ) {
     _housekeeping = Timer.periodic(const Duration(seconds: 1), (_) {
       for (final link in _links) {
@@ -91,7 +91,7 @@ class RoomServer implements HostedRoom {
   final Duration lobbyGrace;
   final Duration gameGrace;
 
-  GameConfig _config;
+  RoomRules _config;
   final List<BotProfile> _bots = [];
   final List<_Guest> _guests = [];
   final Set<_GuestLink> _links = {};
@@ -103,7 +103,7 @@ class RoomServer implements HostedRoom {
   late final Timer _housekeeping;
   int _nextGuest = 1;
 
-  TableHost? _table;
+  GameHost? _table;
   StreamSubscription<void>? _tableChanges;
   bool _closed = false;
 
@@ -149,19 +149,19 @@ class RoomServer implements HostedRoom {
   List<String> get lanAddresses => _lanAddresses;
 
   @override
-  void setConfig(GameConfig config) {
-    if (_gameRunning) return;
+  void setConfig(RoomRules config) {
+    // Everybody came for the game that the room was opened for.
+    if (_gameRunning || config.game != _config.game) return;
     // Never shrink the table below the people already at it.
     final count = 1 + _guests.length + _bots.length;
-    _config = config.maxSeats < count
-        ? config.copyWith(maxSeats: count)
-        : config;
+    _config = config.maxSeats < count ? _game.withSeats(config, count) : config;
     _lobbyChanged();
   }
 
   @override
   void addBot(BotProfile bot) {
-    if (_gameRunning || lobby.isFull || _bots.contains(bot)) return;
+    if (!_game.allowsBots || _gameRunning) return;
+    if (lobby.isFull || _bots.contains(bot)) return;
     _bots.add(bot);
     _lobbyChanged();
   }
@@ -183,7 +183,7 @@ class RoomServer implements HostedRoom {
   }
 
   @override
-  TableSession startGame() {
+  GameSession startGame() {
     if (_closed) throw const RoomException('This room is closed.');
     if (_gameRunning) throw const RoomException('The game is already running.');
     if (lobby.players.length < 2) {
@@ -193,22 +193,21 @@ class RoomServer implements HostedRoom {
     _table?.dispose();
     _leftKeys.clear();
 
-    final table = TableHost(_config, pacing: pacing)..addPlayer(_me);
+    final table = _game.create(_config, List.of(_bots), pacing: pacing)
+      ..addPlayer(_me);
     _table = table;
     for (final g in _guests) {
       table.addPlayer(g.info);
       if (g.link == null) table.setConnected(g.info.id, false);
     }
-    _bots.forEach(table.addBot);
-    _tableChanges = table.changes.listen((events) {
+    _tableChanges = table.watch((events) {
       for (final g in _guests) {
-        _sendTable(g, [for (final e in events) e.toJson()]);
+        _sendTable(g, events);
       }
     });
-    final session = LocalSession(
+    final session = _game.sit(
       table,
       _me.id,
-      isMultiplayer: true,
       roomCode: _roomCode,
       onLeave: () async {
         // Leaving a finished table after a rematch began changes nothing.
@@ -280,6 +279,7 @@ class RoomServer implements HostedRoom {
 
   // Guests --------------------------------------------------------------------
 
+  RoomGame get _game => RoomGame.of(_config.game);
   bool get _gameRunning => _table != null && !_table!.gameOver;
 
   void _receive(_GuestLink link, String text) {
@@ -309,28 +309,14 @@ class RoomServer implements HostedRoom {
     switch (m['k']) {
       case 'ping':
         link.peer.send(Protocol.encode('pong'));
-      case 'act':
-        final action = PlayerAction.tryParse(m['a']);
-        final seq = m['q'];
-        if (action == null || seq is! int) return false;
-        // Genuine moves do not count towards the flood limit.
-        if (_table?.act(id, action, seq: seq) ?? false) link.budget++;
-      case 'rebuy':
-        _table?.rebuy(id);
-      case 'away':
-        _table?.setSittingOut(id, m['v'] == true);
-      case 'emote':
-        final emote = m['id'];
-        if (emote is! String || !RegExp(r'^\w{1,16}$').hasMatch(emote)) {
-          return false;
-        }
-        _table?.emote(id, emote);
       case 'bye':
         _dropGuest(guest);
         _forget(link);
         link.peer.close();
       default:
-        return false;
+        final heard = _game.hear(_table, id, m);
+        if (heard == Heard.move) link.budget++;
+        return heard != Heard.nonsense;
     }
     return true;
   }
@@ -365,14 +351,15 @@ class RoomServer implements HostedRoom {
       guest.giveUp?.cancel();
     } else {
       final running = _gameRunning;
-      if (running && _config.format == GameFormat.tournament) {
-        _refuse(link, 'This tournament has already started.');
-        return;
-      }
-      // Otherwise leaving and coming back would be a free rebuy.
-      if (running && !_config.rebuysEnabled && _leftKeys.contains(key)) {
-        _refuse(link, 'You already left this game, and it has no rebuys.');
-        return;
+      if (running) {
+        final problem = _game.lateArrival(
+          _config,
+          wasHere: _leftKeys.contains(key),
+        );
+        if (problem != null) {
+          _refuse(link, problem);
+          return;
+        }
       }
       if (running ? !_table!.hasRoom : lobby.isFull) {
         _refuse(link, 'This table is full.');
@@ -425,7 +412,7 @@ class RoomServer implements HostedRoom {
     if (peer == null) return;
     peer.send(
       Protocol.encode('table', {
-        'view': _table!.viewFor(guest.info.id).toJson(),
+        'view': _table!.viewJsonFor(guest.info.id),
         'ev': events,
       }),
     );

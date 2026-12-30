@@ -1,4 +1,5 @@
 import '../services/audio.dart';
+import '../services/blackjack_store.dart';
 import '../services/game_setup.dart';
 import '../services/haptics.dart';
 import '../services/profile.dart';
@@ -13,7 +14,8 @@ class AppServices {
     : settings = Settings(store),
       profile = Profile(store),
       stats = Stats(store),
-      setups = SetupStore(store) {
+      setups = SetupStore(store),
+      blackjack = BlackjackStore(store) {
     audio = AudioService(settings);
     haptics = Haptics(settings);
     savedGame = SavedGame(store, profile);
@@ -23,6 +25,7 @@ class AppServices {
   final Profile profile;
   final Stats stats;
   final SetupStore setups;
+  final BlackjackStore blackjack;
   late final AudioService audio;
   late final Haptics haptics;
   late final SavedGame savedGame;

@@ -1,27 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Replaced by the value of --base-href when the site is built. -->
+  <!-- Replaced when the site is built. tool/web/build.sh makes it relative. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Velvet River: Texas Hold'em</title>
-  <meta name="description" content="Play Texas Hold'em against ten bots with minds of their own, or host a table and invite your friends with a room code. Free, no account, play chips only.">
-  <meta name="theme-color" content="#0B1418">
+  <title>War House: Poker and Blackjack</title>
+  <meta name="description" content="Texas Hold'em and blackjack, alone or with your friends on any device. Free, no account, play chips only.">
+  <meta name="theme-color" content="#16080D">
   <meta name="color-scheme" content="dark">
 
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Velvet River">
-  <meta property="og:title" content="Velvet River: Texas Hold'em">
-  <meta property="og:description" content="A quiet private card room. Play the bots, or invite your friends with a room code.">
+  <meta property="og:site_name" content="War House">
+  <meta property="og:title" content="War House: Poker and Blackjack">
+  <meta property="og:description" content="A quiet private card room. Play alone, or invite your friends with a room code.">
   <meta property="og:image" content="icons/Icon-512.png">
-  <meta property="og:image:alt" content="The Velvet River logo, a brass spade with a river running through it">
+  <meta property="og:image:alt" content="The War House logo, a gold spade with a castle tower in it">
   <meta name="twitter:card" content="summary">
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Velvet River">
+  <meta name="apple-mobile-web-app-title" content="War House">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
@@ -30,7 +30,7 @@
     html, body {
       height: 100%;
       margin: 0;
-      background: #0B1418;
+      background: #16080D;
     }
     #loading {
       position: fixed;
@@ -41,7 +41,7 @@
       align-items: center;
       justify-content: center;
       gap: 28px;
-      background: radial-gradient(circle at 50% 42%, #15353A, #0B1418 70%);
+      background: radial-gradient(circle at 50% 42%, #4A1626, #16080D 70%);
       color: #8FA3A5;
       font: 16px/1.5 Roboto, system-ui, sans-serif;
       text-align: center;
@@ -60,7 +60,7 @@
       height: 3px;
       overflow: hidden;
       border-radius: 2px;
-      background: #21343C;
+      background: #3D1C25;
     }
     #loading .track::after {
       content: "";
@@ -89,10 +89,10 @@
   </style>
 </head>
 <body>
-  <div id="loading" role="status" aria-label="Loading Velvet River">
+  <div id="loading" role="status" aria-label="Loading War House">
     <img src="assets/assets/brand/mark.webp" alt="">
     <div class="track"></div>
-    <p id="loading-text"><noscript>Velvet River needs JavaScript to run.</noscript></p>
+    <p id="loading-text"><noscript>War House needs JavaScript to run.</noscript></p>
   </div>
   <script>
     const loading = document.getElementById('loading');

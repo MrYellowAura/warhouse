@@ -23,10 +23,10 @@ Color suitColor(Suit suit, {required bool fourColour, bool onDark = false}) {
   };
   if (!onDark) return base;
   return switch (base) {
-    _red => Brand.garnetHi,
+    _red => Felt.garnetHi,
     _blue => const Color(0xFF7FB2EE),
     _green => const Color(0xFF7CC795),
-    _ => Brand.ivory,
+    _ => Felt.ivory,
   };
 }
 
@@ -37,6 +37,16 @@ String cardAsset(PlayingCard card, {required bool fourColour}) {
   return 'assets/cards/$folder/${card.code}.webp';
 }
 
+/// How many pixels wide cards are kept in memory: as many as the largest one
+/// on this screen shows. On a small phone that takes a quarter of the memory
+/// of the full pictures.
+int cardPixels(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  final pixels =
+      size.shortestSide * 0.27 * MediaQuery.devicePixelRatioOf(context);
+  return ((pixels / 60).ceil() * 60).clamp(120, 360);
+}
+
 /// Loads every picture a table needs, so no card appears late.
 Future<void> precacheCards(BuildContext context, Settings settings) async {
   final paths = [
@@ -44,9 +54,14 @@ Future<void> precacheCards(BuildContext context, Settings settings) async {
     for (final card in PlayingCard.all)
       cardAsset(card, fourColour: settings.fourColour),
   ];
+  final width = cardPixels(context);
   await Future.wait([
     for (final path in paths)
-      precacheImage(AssetImage(path), context, onError: (_, _) {}),
+      precacheImage(
+        ResizeImage(AssetImage(path), width: width),
+        context,
+        onError: (_, _) {},
+      ),
   ]);
 }
 
@@ -69,6 +84,7 @@ class CardFace extends StatelessWidget {
           width: width,
           height: width * kCardAspect,
           whileLoading: true,
+          decodeWidth: cardPixels(context),
           fallback: _DrawnFace(card, width: width, fourColour: fourColour),
         ),
       ),
@@ -94,11 +110,12 @@ class CardBackView extends StatelessWidget {
         width: width,
         height: width * kCardAspect,
         whileLoading: true,
+        decodeWidth: cardPixels(context),
         fallback: DecoratedBox(
           decoration: BoxDecoration(
-            color: Brand.felt,
+            color: Felt.cloth,
             borderRadius: BorderRadius.circular(width * 0.08),
-            border: Border.all(color: Brand.ivory, width: width * 0.05),
+            border: Border.all(color: Felt.ivory, width: width * 0.05),
           ),
         ),
       ),
@@ -115,13 +132,13 @@ class _CardShadow extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(width * 0.08),
-      boxShadow: [
+      boxShadow: softShadow(
         BoxShadow(
           color: const Color(0x66000000),
           blurRadius: width * 0.12,
           offset: Offset(0, width * 0.04),
         ),
-      ],
+      ),
     ),
     child: child,
   );
@@ -141,7 +158,7 @@ class _DrawnFace extends StatelessWidget {
     final color = suitColor(card.suit, fourColour: fourColour);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Brand.ivory,
+        color: Felt.ivory,
         borderRadius: BorderRadius.circular(width * 0.08),
       ),
       child: Padding(

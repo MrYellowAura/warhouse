@@ -1,17 +1,18 @@
 import 'dart:convert';
 
-import '../core/game_config.dart';
+import '../core/room_rules.dart';
 import '../core/table_view.dart';
 import 'room.dart';
 
 /// The messages exchanged between host and guests: JSON objects whose `k` says
 /// what they are.
 ///
-/// Guest to host: `hello`, `act`, `rebuy`, `away`, `emote`, `ping`, `bye`.
+/// Guest to host: `hello`, `emote`, `ping`, `bye`, and the moves of the game:
+/// `act`, `rebuy`, `away` in poker, `bet`, `move` in blackjack.
 /// Host to guest: `welcome`, `refuse`, `lobby`, `table`, `pong`, `closed`.
 abstract final class Protocol {
   /// Raise when messages change in a way older versions cannot handle.
-  static const version = 1;
+  static const version = 2;
 
   /// Longest message a host accepts from a guest.
   static const maxGuestMessage = 4096;
@@ -59,6 +60,7 @@ abstract final class Protocol {
   static Map<String, Object?> lobbyToJson(LobbyState s) => {
     'name': s.roomName,
     'code': s.roomCode,
+    'game': s.game.name,
     'cfg': s.config.toJson(),
     'started': s.started,
     'players': [
@@ -76,9 +78,9 @@ abstract final class Protocol {
 
   /// Throws if [j] is malformed.
   static LobbyState lobbyFromJson(Map<String, Object?> j) => LobbyState(
-    roomName: cleanText(j['name'], maxRoomNameLength, 'Poker night'),
+    roomName: cleanText(j['name'], maxRoomNameLength, 'Game night'),
     roomCode: j['code']! as String,
-    config: GameConfig.fromJson((j['cfg']! as Map).cast()),
+    config: RoomRules.fromJson(j['game'], (j['cfg']! as Map).cast()),
     started: j['started']! as bool,
     players: [
       for (final p in (j['players']! as List).cast<Map>())
