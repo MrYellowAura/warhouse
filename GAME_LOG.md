@@ -59,11 +59,12 @@ Messages from others are checked for shape, cut to 80 characters and cleaned. To
 - Every new screen in five sizes from 360x640 to 1440x900, with normal and large text.
 - In Chrome with the real web build and real WebRTC: a match alone, a random duel between two separate windows with a
   rematch, a reload in the middle of a round and a guest who never comes back, and a War Council of eight windows.
+- On the published website: a duel of five rounds between two browsers, through the public PeerJS broker.
 
 ### Not tested
 
 - Real phones and tablets, iOS, Safari and Firefox.
-- The Truce between two different networks, or through a mobile carrier. All windows were on one computer.
+- Two different networks, or a mobile carrier. All windows were on one computer.
 - The Android, Linux and Windows builds were built, but The Truce was not played on them.
 - How the sounds are perceived: they were measured, not listened to.
 - Screen readers beyond the labels that the tests read.
