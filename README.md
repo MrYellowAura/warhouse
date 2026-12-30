@@ -1,5 +1,7 @@
 # War House
 
+**[Play it in your browser](https://mryellowaura.github.io/warhouse/)**
+
 Texas Hold'em and blackjack for Android, iOS, the web, Linux and Windows, made with Flutter.
 
 - **Single player**: pick 1 to 8 opponents from ten bots with their own styles, and set the format,
